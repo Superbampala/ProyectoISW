@@ -95,7 +95,7 @@ export default function PendingObjectsBoard({
           </>
         )}
       </main>
-      {approvalNotice && (
+      {approvalNotice?.message && (
         <div
           className={`board__toast board__toast--${approvalNotice.status.toLowerCase()}`}
           role={approvalNotice.status === "ERROR" ? "alert" : "status"}
