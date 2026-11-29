@@ -1,17 +1,16 @@
-import { useGetApprovedObjects } from "../../../Hooks/useObject";
+import { useApprovedObjects } from "../../../Hooks/useApprovedObjects";
 import "./approvedObjectBoard.css";
 import UserObjectItem from "../user/userObjectItem/userObjectItem";
 import AdminObjectItem from "../admin/adminObjectItem/adminObjectItem";
 import { BackIcon } from "../../icons/icons";
+import ObjectFilters from "../../objectFilters/objectFilters";
 
-export default function ObjectsBoard({ onBack = () => {} }) {
-  const { objects, loading, error, refetch, goToPage, pagination } =
-    useGetApprovedObjects();
-
-  //solo de prueba, se debe eliminar cuando se implemente la autenticación
-  const user = {
-    rol: "ADMIN_PUNTO",
-  };
+export default function ApprovedObjectsBoard({
+  userRole,
+  onBack = () => {},
+}) {
+  const { objects, loading, error, refetch, goToPage, pagination, filters, applyFilters } =
+    useApprovedObjects(userRole);
 
   return (
     <div className="board">
@@ -23,6 +22,11 @@ export default function ObjectsBoard({ onBack = () => {} }) {
       </header>
 
       <main className="board__content">
+        <ObjectFilters
+          filters={filters}
+          onApply={applyFilters}
+        />
+
         {loading && <p className="board__state">Cargando...</p>}
 
         {error && (
@@ -41,11 +45,11 @@ export default function ObjectsBoard({ onBack = () => {} }) {
         {!loading && !error && objects.length > 0 && (
           <>
             <ul className="board__grid">
-              {objects.map((obj) => (
-                user.rol === "USUARIO_UBB" ? (
-                  <UserObjectItem key={obj.id} obj={obj} />
+              {objects.map((object) => (
+                userRole === "USUARIO_UBB" ? (
+                  <UserObjectItem key={object.id} object={object} />
                 ) : (
-                  <AdminObjectItem key={obj.id} obj={obj} />
+                  <AdminObjectItem key={object.id} object={object} />
                 )
               ))}
             </ul>

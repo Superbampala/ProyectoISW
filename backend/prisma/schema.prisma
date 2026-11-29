@@ -44,13 +44,17 @@ model Usuario {
   passwordHash String @map("password_hash")
   rol          Rol
 
-  // Estado y Verificación de Cuenta
+  // ESTADO DE LA CUENTA Y DATOS DEL ENLACE DE VERIFICACION
   habilitado        Boolean   @default(false)
   tokenVerificacion String?   @unique @map("token_verificacion")
   expiracionToken   DateTime? @map("expiracion_token")
+  versionSesion     Int       @default(0) @map("version_sesion")
+  tokenRecuperacion String?   @unique @map("token_recuperacion")
+  expiracionRecuperacion DateTime? @map("expiracion_recuperacion")
 
   // Registra: un usuario halla/registra 0..N objetos; cada objeto tiene 1 hallador
-  objetosRegistrados Objeto[] @relation("Hallador")
+  objetosRegistrados Objeto[]                 @relation("Hallador")
+  registrosDiarios   RegistroPreinscripcion[]
 
   // AdministradorQueEntrega: un usuario(admin) procesa 0..N retiros; cada retiro tiene 1 admin
   retirosProcesados Retiro[] @relation("AdminEntrega")
@@ -101,7 +105,8 @@ model Objeto {
   fotos Foto[]
 
   // Tiene: 1..N eventos de bitácora
-  bitacora Bitacora[]
+  bitacora                Bitacora[]
+  registrosPreinscripcion RegistroPreinscripcion[]
 
   @@index([estado])
   @@index([categoria])
@@ -188,15 +193,15 @@ enum TipoOperacion {
 }
 
 model Bitacora {
-  id            Int                @id @default(autoincrement())
+  id            Int           @id @default(autoincrement())
   tipoOperacion TipoOperacion @map("tipo_operacion")
-  fechaHora     DateTime           @default(now()) @map("fecha_hora")
-  // usuarioID es el responsable de la operacion
-  usuarioId Int
+  fechaHora     DateTime      @default(now()) @map("fecha_hora")
+  // El usuario responsable; null cuando el evento lo genera el sistema.
+  usuarioId         Int?
   objetoId          Int?
-  objetoIdHistorico Int   @map("objeto_id_historico")
+  objetoIdHistorico Int      @map("objeto_id_historico")
 
-  usuario Usuario @relation(fields: [usuarioId], references: [id])
+  usuario Usuario? @relation(fields: [usuarioId], references: [id])
   objeto  Objeto? @relation(fields: [objetoId], references: [id], onDelete: SetNull)
 
   @@map("bitacora")
@@ -209,4 +214,17 @@ model ConfiguracionHora {
   actualizadoPorId Int      @map("actualizado_por_id")
 
   actualizadoPor Usuario @relation("AdministradorSistema", fields: [actualizadoPorId], references: [id])
+}
+
+model RegistroPreinscripcion {
+  id            Int      @id @default(autoincrement())
+  usuarioId     Int      @map("usuario_id")
+  objetoId      Int?     @map("objeto_id")
+  fechaRegistro DateTime @default(now()) @map("fecha_registro")
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  objeto  Objeto? @relation(fields: [objetoId], references: [id], onDelete: SetNull)
+
+  @@index([usuarioId, fechaRegistro])
+  @@map("registros_preinscripcion")
 }

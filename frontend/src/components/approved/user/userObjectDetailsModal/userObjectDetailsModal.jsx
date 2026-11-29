@@ -7,7 +7,7 @@ function formatCategory(category) {
     .replace(/^\w/, (letter) => letter.toUpperCase());
 }
 
-export default function ObjectDetailsModal({ object, onClose }) {
+export default function UserObjectDetailsModal({ object, onClose }) {
   function handleBackdropClick(event) {
     event.stopPropagation();
     onClose();
@@ -37,6 +37,10 @@ export default function ObjectDetailsModal({ object, onClose }) {
           <div>
             <dt>Lugar de hallazgo</dt>
             <dd>{object.lugarHallazgo}</dd>
+          </div>
+          <div>
+            <dt>Punto de entrega</dt>
+            <dd>{object.punto?.nombre || `Punto ${object.puntoId}`}</dd>
           </div>
         </dl>
 

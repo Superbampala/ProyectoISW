@@ -1,13 +1,26 @@
-import { usePendingObjects } from "../../../Hooks/useObject";
+import { useEffect, useState } from "react";
+import { usePendingObjects } from "../../../Hooks/usePendingObjects";
 import "./pendingObjectsBoard.css";
-import ObjectItem from "../pendingObjectItem/pendingObjectItem";
+import PendingObjectItem from "../pendingObjectItem/pendingObjectItem";
 import { BackIcon } from "../../icons/icons";
+import ObjectFilters from "../../objectFilters/objectFilters";
 
-export default function ObjectsBoard({
+export default function PendingObjectsBoard({
   onBack = () => {},
 }) {
-  const { objects, loading, error, refetch, goToPage, pagination, isUserScope } =
+  const [approvalNotice, setApprovalNotice] = useState(null);
+  const { objects, loading, error, refetch, goToPage, pagination, isUserScope, filters, applyFilters } =
     usePendingObjects();
+
+  useEffect(() => {
+    if (!approvalNotice) return undefined;
+
+    const timeout = window.setTimeout(
+      () => setApprovalNotice(null),
+      approvalNotice.status === "SENT" ? 5000 : 8000,
+    );
+    return () => window.clearTimeout(timeout);
+  }, [approvalNotice]);
 
   return (
     <div className="board">
@@ -21,6 +34,11 @@ export default function ObjectsBoard({
       </header>
 
       <main className="board__content">
+        <ObjectFilters
+          filters={filters}
+          onApply={applyFilters}
+        />
+
         {loading && <p className="board__state">Cargando...</p>}
 
         {error && (
@@ -43,8 +61,13 @@ export default function ObjectsBoard({
         {!loading && !error && objects.length > 0 && (
           <>
             <ul className="board__grid">
-              {objects.map((obj) => (
-                <ObjectItem key={obj.id} obj={obj} onUpdated={refetch} />
+              {objects.map((object) => (
+                <PendingObjectItem
+                  key={object.id}
+                  object={object}
+                  onUpdated={refetch}
+                  onApprovalNotice={setApprovalNotice}
+                />
               ))}
             </ul>
             <nav
@@ -72,6 +95,22 @@ export default function ObjectsBoard({
           </>
         )}
       </main>
+      {approvalNotice?.message && (
+        <div
+          className={`board__toast board__toast--${approvalNotice.status.toLowerCase()}`}
+          role={approvalNotice.status === "ERROR" ? "alert" : "status"}
+          aria-live={approvalNotice.status === "ERROR" ? "assertive" : "polite"}
+        >
+          <p>{approvalNotice.message}</p>
+          <button
+            type="button"
+            onClick={() => setApprovalNotice(null)}
+            aria-label="Cerrar aviso"
+          >
+            Cerrar
+          </button>
+        </div>
+      )}
     </div>
   );
 }

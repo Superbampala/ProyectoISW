@@ -3,7 +3,7 @@ import { z } from 'zod';
 /**
  * 1. Esquema para CREAR un Punto de Entrega (POST /api/puntos-entrega)
  */
-export const crearPuntoEntregaSchema = z.object({
+export const createDeliveryPointSchema = z.object({
   body: z.object({
     nombre: z
       .string({ required_error: 'El nombre del punto de entrega es obligatorio' })
@@ -22,7 +22,7 @@ export const crearPuntoEntregaSchema = z.object({
 /**
  * 2. Esquema para ACTUALIZAR un Punto de Entrega (PUT/PATCH /api/puntos-entrega/:id)
  */
-export const actualizarPuntoEntregaSchema = z.object({
+export const updateDeliveryPointSchema = z.object({
   params: z.object({
     id: z.coerce
       .number({ invalid_type_error: 'El ID debe ser un número entero' })
@@ -43,7 +43,7 @@ export const actualizarPuntoEntregaSchema = z.object({
 /**
  * 3. Esquema para validar el parámetro ID en URL (GET / DELETE /api/puntos-entrega/:id)
  */
-export const puntoEntregaIdParamSchema = z.object({
+export const deliveryPointIdParamSchema = z.object({
   params: z.object({
     id: z.coerce
       .number({ invalid_type_error: 'El ID debe ser un número entero' })
@@ -55,7 +55,7 @@ export const puntoEntregaIdParamSchema = z.object({
 /**
  * 4. Esquema opcional para BÚSQUEDA Y PAGINACIÓN (GET /api/puntos-entrega?nombre=central)
  */
-export const consultarPuntosEntregaQuerySchema = z.object({
+export const listDeliveryPointsQuerySchema = z.object({
   query: z.object({
     nombre: z.string().trim().optional(),
     ubicacion: z.string().trim().optional(),

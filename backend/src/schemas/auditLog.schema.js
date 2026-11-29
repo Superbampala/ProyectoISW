@@ -4,7 +4,7 @@ import { z } from 'zod';
  * 1. Esquema para REGISTRAR un evento en Bitácora (POST)
  * (Útil si se registra explícitamente desde la API o un servicio interno)
  */
-export const crearBitacoraSchema = z.object({
+export const createAuditLogSchema = z.object({
   body: z.object({
     tipoOperacion: z
       .string({ required_error: 'El tipo de operación es obligatorio' })
@@ -40,7 +40,7 @@ export const crearBitacoraSchema = z.object({
  * 2. Esquema para FILTRAR / CONSULTAR la Bitácora (GET /api/bitacora?usuarioId=1&tipoOperacion=ENTREGA)
  * Es la validación más importante en tablas de auditoría.
  */
-export const consultarBitacoraQuerySchema = z.object({
+export const listAuditLogsQuerySchema = z.object({
   query: z.object({
     usuarioId: z.coerce.number().int().positive().optional(),
     objetoId: z.coerce.number().int().positive().optional(),
@@ -59,7 +59,7 @@ export const consultarBitacoraQuerySchema = z.object({
 /**
  * 3. Esquema para obtener un evento específico por ID (GET /api/bitacora/:id)
  */
-export const bitacoraIdParamSchema = z.object({
+export const auditLogIdParamSchema = z.object({
   params: z.object({
     id: z.coerce
       .number({ invalid_type_error: 'El ID debe ser un número entero' })

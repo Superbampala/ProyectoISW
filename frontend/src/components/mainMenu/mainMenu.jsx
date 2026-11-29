@@ -5,6 +5,7 @@ import {
   LogoutIcon,
   PlusIcon,
   SearchIcon,
+  SettingsIcon,
 } from "../icons/icons";
 
 export default function MainMenu({
@@ -13,9 +14,12 @@ export default function MainMenu({
   onViewApprovedObjects = () => {},
   onViewPendingObjects = () => {},
   onRegisterObject = () => {},
+  onManageUsers = () => {},
+  onOpenSettings = () => {},
 }) {
-  const pendingObjectsTitle =
-    user.rol === "USUARIO_UBB" ? "Mis objetos pendientes" : "Objetos pendientes";
+  const isUser = user.rol === "USUARIO_UBB";
+  const isSystemAdmin = user.rol === "ADMIN_SISTEMA";
+  const pendingObjectsTitle = isUser ? "Mis objetos pendientes" : "Objetos pendientes";
 
   return (
     <div className="menu">
@@ -24,9 +28,27 @@ export default function MainMenu({
           <h1 className="menu__heading">Gestión de objetos perdidos</h1>
           <span className="menu__user">Hola, {user.nombre}</span>
         </div>
-        <button className="menu__logout" type="button" aria-label="Cerrar sesión" onClick={onLogout}>
-          <LogoutIcon />
-        </button>
+        <div className="menu__header-actions">
+          {isSystemAdmin && (
+            <button
+              className="menu__settings"
+              type="button"
+              onClick={onOpenSettings}
+              aria-label="Configuración del plazo de entrega"
+              title="Configuración"
+            >
+              <SettingsIcon />
+            </button>
+          )}
+          <button
+            className="menu__logout"
+            type="button"
+            onClick={onLogout}
+            aria-label="Cerrar sesión"
+          >
+            <LogoutIcon />
+          </button>
+        </div>
       </header>
 
       <main className="menu__content">
@@ -60,6 +82,23 @@ export default function MainMenu({
             </span>
             <ArrowIcon />
           </button>
+
+          {isSystemAdmin && (
+            <button
+              className="menu__card"
+              type="button"
+              onClick={onManageUsers}
+            >
+              <span className="menu__card-icon">
+                <SearchIcon />
+              </span>
+              <span className="menu__card-copy">
+                <strong>Administración de usuarios</strong>
+                <span>Consultar usuarios y cambiar sus roles</span>
+              </span>
+              <ArrowIcon />
+            </button>
+          )}
         </div>
 
         <button

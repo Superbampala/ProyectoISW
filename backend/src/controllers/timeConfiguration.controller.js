@@ -1,0 +1,61 @@
+import * as timeConfigurationService from "../services/timeConfiguration.service.js";
+
+const requireConfigurationAdmin = (req, res) => {
+  if (req.user?.rol === "ADMIN_SISTEMA") return true;
+
+  res.status(403).json({
+    error: "Solo un administrador del sistema puede gestionar la hora límite",
+  });
+  return false;
+};
+
+export const getCurrentTimeConfiguration = async (req, res) => {
+  if (!requireConfigurationAdmin(req, res)) return;
+
+  try {
+    const configuration =
+      await timeConfigurationService.getCurrentTimeConfiguration();
+    return res.status(200).json(configuration);
+  } catch (error) {
+    console.error("Error al obtener la configuración de hora:", error);
+    return res
+      .status(500)
+      .json({ error: "Error al obtener la configuración de hora" });
+  }
+};
+
+export const createTimeConfiguration = async (req, res) => {
+  if (!requireConfigurationAdmin(req, res)) return;
+
+  try {
+    const configuration =
+      await timeConfigurationService.createTimeConfiguration(
+        req.body.horasLimite,
+        req.user.id,
+      );
+    return res.status(201).json({
+      message: "La hora límite fue actualizada",
+      configuracion: configuration,
+    });
+  } catch (error) {
+    console.error("Error al actualizar la configuración de hora:", error);
+    return res
+      .status(500)
+      .json({ error: "Error al actualizar la configuración de hora" });
+  }
+};
+
+export const getTimeConfigurationHistory = async (req, res) => {
+  if (!requireConfigurationAdmin(req, res)) return;
+
+  try {
+    const history =
+      await timeConfigurationService.getTimeConfigurationHistory(req.query);
+    return res.status(200).json(history);
+  } catch (error) {
+    console.error("Error al obtener el historial de configuración:", error);
+    return res
+      .status(500)
+      .json({ error: "Error al obtener el historial de configuración" });
+  }
+};

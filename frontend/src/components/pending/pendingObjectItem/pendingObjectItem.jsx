@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
 import "./pendingObjectItem.css";
-import ObjectDetailsModal from "../pendingObjectDetailsModal/pendingObjectDetailsModal";
+import PendingObjectDetailsModal from "../pendingObjectDetailsModal/pendingObjectDetailsModal";
 import ProtectedPhoto from "../../protectedPhoto/protectedPhoto";
 
-function formatCategory(categoria = "") {
-  const text = categoria.replaceAll("_", " ").toLowerCase();
+function formatCategory(category = "") {
+  const text = category.replaceAll("_", " ").toLowerCase();
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
@@ -22,7 +22,11 @@ function getTimeLeft(iso, now) {
   return `${hours} h ${minutes} min`;
 }
 
-export default function ObjectItem({ obj, onUpdated }) {
+export default function PendingObjectItem({
+  object,
+  onUpdated,
+  onApprovalNotice,
+}) {
   const [now, setNow] = useState(() => Date.now());
   const [isOpen, setIsOpen] = useState(false);
 
@@ -32,8 +36,15 @@ export default function ObjectItem({ obj, onUpdated }) {
     return () => clearInterval(id);
   }, []);
 
-  const category = formatCategory(obj.categoria);
-  const timeLeft = getTimeLeft(obj.horaLimite, now);
+  const category = formatCategory(object.categoria);
+  const timeLeft = getTimeLeft(object.horaLimite, now);
+  const deadline = object.horaLimite
+    ? new Date(object.horaLimite).toLocaleTimeString("es-CL", {
+        timeZone: "America/Santiago",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : null;
 
   function openDetails() {
     setIsOpen(true);
@@ -50,34 +61,37 @@ export default function ObjectItem({ obj, onUpdated }) {
       onClick={openDetails}
     >
       <div className="card__media">
-        {obj.fotos?.[0] ? (
+        {object.fotos?.[0] ? (
           <ProtectedPhoto
-            objectId={obj.id}
-            photoId={obj.fotos[0].id}
+            objectId={object.id}
+            photoId={object.fotos[0].id}
             alt={category}
           />
         ) : (
           <span className="card__placeholder">Sin foto</span>
         )}
-        {obj.fotos?.length > 1 && (
-          <span className="card__count">{obj.fotos.length} fotos</span>
+        {object.fotos?.length > 1 && (
+          <span className="card__count">{object.fotos.length} fotos</span>
         )}
       </div>
       <div className="card__body">
         <div className="card__header">
           <h2 className="card__title">{category}</h2>
           <span className="card__timer">
-            {timeLeft ? `Quedan ${timeLeft}` : "Plazo vencido"}
+            {timeLeft
+              ? `Quedan ${timeLeft} · Vence a las ${deadline}`
+              : `Plazo vencido${deadline ? ` · Venció a las ${deadline}` : ""}`}
           </span>
         </div>
-        <p className="card__text">{obj.descripcion}</p>
-        <p className="card__meta">{obj.lugarHallazgo}</p>
+        <p className="card__text">{object.descripcion}</p>
+        <p className="card__meta">{object.lugarHallazgo}</p>
       </div>
       {isOpen && (
-        <ObjectDetailsModal
-          object={obj}
+        <PendingObjectDetailsModal
+          object={object}
           onClose={closeDetails}
           onSaved={onUpdated}
+          onApprovalNotice={onApprovalNotice}
         />
       )}
     </li>

@@ -5,7 +5,7 @@ import { z } from 'zod';
  * Contempla tanto el caso de recibir la URL directa (ej. subida a AWS S3 / Cloudinary)
  * como recibir el objetoId al subir un archivo local con Multer.
  */
-export const crearFotoSchema = z.object({
+export const createPhotoSchema = z.object({
   body: z.object({
     urlArchivo: z
       .string({ required_error: 'La URL o ruta del archivo es obligatoria' })
@@ -26,7 +26,7 @@ export const crearFotoSchema = z.object({
 /**
  * 2. Esquema para CONSULTAR fotos por Objeto (GET /api/objects/:objetoId/fotos)
  */
-export const consultarFotosPorObjetoSchema = z.object({
+export const listObjectPhotosQuerySchema = z.object({
   params: z.object({
     objetoId: z.coerce
       .number({ invalid_type_error: 'El ID del objeto debe ser un número entero' })
@@ -38,11 +38,33 @@ export const consultarFotosPorObjetoSchema = z.object({
 /**
  * 3. Esquema para ELIMINAR o CONSULTAR una foto por su ID (GET / DELETE /api/fotos/:id)
  */
-export const fotoIdParamSchema = z.object({
+export const photoIdParamSchema = z.object({
   params: z.object({
     id: z.coerce
       .number({ invalid_type_error: 'El ID de la foto debe ser un número entero' })
       .int()
       .positive('El ID de la foto debe ser mayor a 0')
+  })
+});
+
+export const objectPhotoParamsSchema = z.object({
+  params: z.object({
+    objectId: z.coerce
+      .number({ invalid_type_error: 'El ID del objeto debe ser un número entero' })
+      .int()
+      .positive('El ID del objeto debe ser mayor a 0'),
+    photoId: z.coerce
+      .number({ invalid_type_error: 'El ID de la foto debe ser un número entero' })
+      .int()
+      .positive('El ID de la foto debe ser mayor a 0')
+  })
+});
+
+export const objectPhotoParamSchema = z.object({
+  params: z.object({
+    objectId: z.coerce
+      .number({ invalid_type_error: 'El ID del objeto debe ser un número entero' })
+      .int()
+      .positive('El ID del objeto debe ser mayor a 0')
   })
 });

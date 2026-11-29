@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { API_URL } from "../../api/config";
+import { API_URL, getAuthHeaders } from "../../api/config";
 
-export default function ProtectedPhoto({ objectId, photoId, alt }) {
+export default function ProtectedPhoto({ objectId, photoId, onClick }) {
   const [source, setSource] = useState(null);
 
   useEffect(() => {
@@ -9,10 +9,7 @@ export default function ProtectedPhoto({ objectId, photoId, alt }) {
 
     fetch(`${API_URL}/objects/${objectId}/photos/${photoId}`, {
       signal: controller.signal,
-      headers: {
-        "x-user-id": "1",
-        "x-user-role": "ADMIN_PUNTO",
-      },
+      headers: getAuthHeaders(),
     })
       .then((response) => {
         if (!response.ok) throw new Error("No se pudo cargar la fotografía");
@@ -32,5 +29,12 @@ export default function ProtectedPhoto({ objectId, photoId, alt }) {
     };
   }, [objectId, photoId]);
 
-  return source ? <img src={source} alt={alt} loading="lazy" /> : null;
+  return source ? (
+    <img
+      src={source}
+      loading="lazy"
+      onClick={onClick}
+      role={onClick ? "button" : undefined}
+    />
+  ) : null;
 }

@@ -1,79 +1,24 @@
-import * as objectService from "../services/object.services.js";
-import path from "node:path";
-import { uploadDirectory } from "../middlewares/photo-upload.middleware.js";
+import * as objectService from "../services/object.service.js";
+import prisma from "../config/prisma.js";
+import { sendDocumentAvailableEmail } from "../utils/mailer.js";
 
-export const getObjectOptions = async (req, res) => {
-  try {
-    const options = await objectService.getObjectOptions();
-    res.status(200).json(options);
-  } catch (error) {
-    console.error("Error al obtener las opciones de objetos:", error);
-    res.status(500).json({ error: "Error al obtener las opciones de objetos" });
-  }
-};
-
-export const getAllPendingObjects = async (req, res) => {
-  try {
-    if (!["ADMIN_PUNTO", "ADMIN_SISTEMA"].includes(req.user?.rol)) {
-      return res.status(403).json({
-        error: "Solo los administradores pueden revisar pre-inscripciones",
-      });
-    }
-
-    const pendingObjects = await objectService.getAllPendingObjects(
-      req.query.page,
-      req.query.limit,
-    );
-    res.status(200).json(pendingObjects);
-  } catch (error) {
-    console.error("Error al obtener los objetos pendientes:", error);
-    res.status(500).json({ error: "Error al obtener los objetos pendientes" });
-  }
-};
-
-export const getPendingObjectsByUser = async (req, res) => {
-  try {
-    if (!req.user) {
-      return res.status(401).json({
-        error: "Se requiere autenticación para revisar pre-inscripciones",
-      });
-    }
-
-    const pendingObjects = await objectService.getPendingObjectsByUser(
-      req.user.id,
-      req.query.page,
-      req.query.limit,
-    );
-    res.status(200).json(pendingObjects);
-  } catch (error) {
-    console.error("Error al obtener los objetos pendientes del usuario:", error);
-    res.status(500).json({ error: "Error al obtener los objetos pendientes del usuario" });
-  }
-};
-
-export const getApprovedObjects = async (req, res) => {
-  try {
-    const approvedObjects = await objectService.getApprovedObjects(
-      req.query.page,
-      req.query.limit,
-    );
-    res.status(200).json(approvedObjects);
-  } catch (error) {
-    console.error("Error al obtener los objetos aprobados:", error);
-    res.status(500).json({ error: "Error al obtener los objetos aprobados" });
-  }
-};
+const NO_PERMISSION_MESSAGE = "No tienes permiso para realizar esta acción";
 
 export const createObject = async (req, res) => {
   try {
-    const newObject = await objectService.createObject({
-      ...req.body,
-      usuarioHalladorId: req.user.id,
-    }, req.files);
+    const newObject = await objectService.createObject(
+      {
+        ...req.body,
+        usuarioHalladorId: req.user.id,
+        usuarioRol: req.user.rol,
+      },
+      req.files,
+    );
 
     const deadline = new Date(newObject.horaLimite).toLocaleTimeString(
       "es-CL",
       {
+        timeZone: "America/Santiago",
         hour: "2-digit",
         minute: "2-digit",
       },
@@ -84,6 +29,9 @@ export const createObject = async (req, res) => {
       preInscripcion: newObject,
     });
   } catch (error) {
+    if (error.statusCode === 429) {
+      return res.status(429).json({ error: error.message });
+    }
     if (error.code === "LIMIT_FILE_SIZE") {
       return res.status(400).json({
         error: "Cada fotografía debe pesar como máximo 10 MB",
@@ -99,37 +47,6 @@ export const createObject = async (req, res) => {
   }
 };
 
-export const getObjectPhoto = async (req, res) => {
-  try {
-    const photo = await objectService.getObjectPhoto(req.params.photoId);
-    if (!photo) return res.status(404).json({ error: "Fotografía no encontrada" });
-    if (photo.objetoId !== Number(req.params.objectId)) {
-      return res.status(404).json({ error: "Fotografía no encontrada" });
-    }
-
-    const isAdmin = ["ADMIN_PUNTO", "ADMIN_SISTEMA"].includes(req.user?.rol);
-    const isOwner = req.user?.id === photo.objeto.usuarioHalladorId;
-    if (!isAdmin && !isOwner) {
-      return res.status(403).json({ error: "No tienes permiso para ver esta fotografía" });
-    }
-
-    return res.sendFile(path.join(uploadDirectory, photo.urlArchivo));
-  } catch (error) {
-    console.error("Error al obtener la fotografía:", error);
-    return res.status(500).json({ error: "Error al obtener la fotografía" });
-  }
-};
-
-export const getDeliveryPoints = async (req, res) => {
-  try {
-    const deliveryPoints = await objectService.getDeliveryPoints();
-    res.status(200).json(deliveryPoints);
-  } catch (error) {
-    console.error("Error al listar los puntos de entrega:", error);
-    res.status(500).json({ error: "Error al listar los puntos de entrega" });
-  }
-};
-
 export const updateObject = async (req, res) => {
   try {
     if (!req.user) {
@@ -139,22 +56,20 @@ export const updateObject = async (req, res) => {
     }
 
     const pre = await objectService.getObjectById(req.params.id);
-    if (!pre)
+    if (!pre) {
       return res.status(404).json({ error: "Pre-inscripción no encontrada" });
+    }
 
     const isPointAdmin = req.user.rol === "ADMIN_PUNTO";
     const isSystemAdmin = req.user.rol === "ADMIN_SISTEMA";
     const isAuthor = req.user.id === pre.usuarioHalladorId;
-    const isApproved = pre.estado === "APROBADO";
 
-    const canEdit = isSystemAdmin || isPointAdmin || (isAuthor && !isApproved);
+    if (!(isSystemAdmin || isPointAdmin || isAuthor)) {
+      return res.status(403).json({ error: NO_PERMISSION_MESSAGE });
+    }
 
-    if (!canEdit) {
-      const error =
-        isAuthor && isApproved
-          ? "La pre-inscripción ya fue aprobada y no puede ser editada por su autor"
-          : "No tienes permiso para realizar esta acción";
-      return res.status(403).json({ error });
+    if (pre.estado !== "PENDIENTE") {
+      return res.status(403).json({ error: NO_PERMISSION_MESSAGE });
     }
 
     const allowedFields = [
@@ -177,26 +92,33 @@ export const updateObject = async (req, res) => {
         .json({ error: "No se enviaron campos para editar" });
     }
 
+    if (data.puntoId !== undefined) {
+      const deliveryPoint = await prisma.puntoEntrega.findUnique({
+        where: { id: Number(data.puntoId) },
+        select: { id: true },
+      });
+      if (!deliveryPoint) {
+        return res.status(404).json({ error: "El punto de entrega no existe" });
+      }
+    }
+
     const finalCategory = data.categoria ?? pre.categoria;
     const isDocument = finalCategory === "DOCUMENTOS_Y_TARJETAS";
 
     if (!isDocument) {
-      if (data.categoria !== undefined) {
-        data.titularRut = null;
-        data.titularNombre = null;
-      } else if (
-        req.body.titularRut !== undefined ||
-        req.body.titularNombre !== undefined
-      ) {
+      if (req.body.titularRut != null || req.body.titularNombre != null) {
         return res.status(400).json({
           error:
             "Solo los objetos de categoría 'documentos' pueden tener titular",
         });
       }
+      if (data.categoria !== undefined) {
+        data.titularRut = null;
+        data.titularNombre = null;
+      }
     }
 
     const updated = await objectService.updateObject(req.params.id, data);
-
     return res.status(200).json(updated);
   } catch (err) {
     console.error(err);
@@ -218,16 +140,14 @@ export const approveObject = async (req, res) => {
 
     const isPointAdmin = req.user.rol === "ADMIN_PUNTO";
     const isSystemAdmin = req.user.rol === "ADMIN_SISTEMA";
+    const isAuthor = req.user.id === pre.usuarioHalladorId;
     const isApproved = pre.estado === "APROBADO";
 
-    const canApprove = (isSystemAdmin || isPointAdmin ) && !isApproved;
+    const canApprove =
+      (isSystemAdmin || isPointAdmin || isAuthor) && !isApproved;
 
     if (!canApprove) {
-      const error =
-        isApproved
-          ? "La pre-inscripción ya fue aprobada y no puede ser aprobada nuevamente"
-          : "No tienes permiso para realizar esta acción";
-      return res.status(403).json({ error });
+      return res.status(403).json({ error: NO_PERMISSION_MESSAGE });
     }
 
     const updated = await objectService.approveObject(
@@ -235,10 +155,58 @@ export const approveObject = async (req, res) => {
       req.user.id,
     );
 
-    return res.status(200).json(updated);
+    let notification = { status: "NOT_APPLICABLE", message: "" };
+    if (
+      updated.objeto.categoria === "DOCUMENTOS_Y_TARJETAS" &&
+      updated.objeto.titularRut?.trim()
+    ) {
+      try {
+        const match = await objectService.findVerifiedOwnerByRut(
+          updated.objeto.titularRut,
+        );
 
+        if (match.status === "MATCH") {
+          const deliveryPoint = await prisma.puntoEntrega.findUnique({
+            where: { id: updated.objeto.puntoId },
+            select: { nombre: true },
+          });
+          await sendDocumentAvailableEmail(
+            match.user.correo,
+            match.user.nombre,
+            updated.objeto.descripcion,
+            deliveryPoint?.nombre,
+          );
+          notification = {
+            status: "SENT",
+            message: "Se notificó por correo al titular registrado.",
+          };
+        } else if (match.status === "AMBIGUOUS") {
+          notification = {
+            status: "AMBIGUOUS",
+            message:
+              "Hay varias cuentas habilitadas con ese RUT; no se envió el correo.",
+          };
+        } else {
+          notification = {
+            status: "NO_MATCH",
+            message:
+              "No se encontró una cuenta habilitada con ese RUT; no se envió el correo.",
+          };
+        }
+      } catch (notificationError) {
+        console.error(
+          "El objeto fue aprobado, pero no se pudo enviar el correo:",
+          notificationError,
+        );
+        notification = {
+          status: "ERROR",
+          message: "El objeto fue aprobado, pero no se pudo enviar el correo.",
+        };
+      }
+    }
 
-  }catch (err) {
+    return res.status(200).json({ ...updated, notification });
+  } catch (err) {
     console.error(err);
     if (err.statusCode) {
       return res.status(err.statusCode).json({ error: err.message });
@@ -256,14 +224,15 @@ export const deletePendingObject = async (req, res) => {
     }
     const isPointAdmin = req.user.rol === "ADMIN_PUNTO";
     const isSystemAdmin = req.user.rol === "ADMIN_SISTEMA";
-
-    if (!isSystemAdmin && !isPointAdmin) {
-      return res.status(403).json({ error: "No tienes permiso para realizar esta acción" });
-    }
-
     const pre = await objectService.getObjectById(req.params.id);
     if (!pre)
       return res.status(404).json({ error: "Pre-inscripción no encontrada" });
+
+    const isAuthor = req.user.id === pre.usuarioHalladorId;
+
+    if (!isSystemAdmin && !isPointAdmin && !isAuthor) {
+      return res.status(403).json({ error: NO_PERMISSION_MESSAGE });
+    }
     if (pre.estado !== "PENDIENTE") {
       return res.status(403).json({
         error: "Solo se pueden eliminar objetos pendientes",
@@ -272,7 +241,9 @@ export const deletePendingObject = async (req, res) => {
 
     await objectService.deleteObject(req.params.id, req.user.id);
 
-    return res.status(200).json({ message: "Pre-inscripción eliminada correctamente" });
+    return res
+      .status(200)
+      .json({ message: "Pre-inscripción eliminada correctamente" });
   } catch (err) {
     console.error(err);
     if (err.statusCode) {

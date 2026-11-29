@@ -1,22 +1,22 @@
 import 'dotenv/config';
 import prisma from '../src/config/prisma.js';
 
-const [correo, rol = 'ADMIN_SISTEMA'] = process.argv.slice(2);
-const rolesValidos = ['USUARIO_UBB', 'ADMIN_PUNTO', 'ADMIN_SISTEMA'];
+const [email, role = 'ADMIN_SISTEMA'] = process.argv.slice(2);
+const validRoles = ['USUARIO_UBB', 'ADMIN_PUNTO', 'ADMIN_SISTEMA'];
 
-if (!correo || !rolesValidos.includes(rol)) {
+if (!email || !validRoles.includes(role)) {
   console.error('Uso: npm run promote:user -- correo@ubiobio.cl [USUARIO_UBB|ADMIN_PUNTO|ADMIN_SISTEMA]');
   process.exitCode = 1;
 } else {
   try {
-    const usuario = await prisma.usuario.update({
-      where: { correo: correo.toLowerCase() },
-      data: { rol },
+    const user = await prisma.usuario.update({
+      where: { correo: email.toLowerCase() },
+      data: { rol: role },
       select: { id: true, nombre: true, correo: true, rol: true, habilitado: true }
     });
 
-    console.log(`Rol actualizado: ${usuario.correo} -> ${usuario.rol}`);
-    if (!usuario.habilitado) {
+    console.log(`Rol actualizado: ${user.correo} -> ${user.rol}`);
+    if (!user.habilitado) {
       console.warn('Advertencia: la cuenta aún no está verificada.');
     }
   } catch (error) {

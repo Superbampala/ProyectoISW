@@ -4,7 +4,7 @@ import { z } from 'zod';
 const rutRegex = /^(\d{1,2}\.?\d{3}\.?\d{3}-[\dkK])$/;
 
 // Reemplaza estos valores según los enums exactos de tu schema.prisma
-const categoriasValidas = [
+const validCategories = [
   'DOCUMENTOS_Y_TARJETAS',
   'ELECTRONICA',
   'ROPA_Y_ACCESORIOS',
@@ -13,21 +13,20 @@ const categoriasValidas = [
   'OTROS'
 ];
 
-const estadosValidos = [
-  'PENDIENTE',
-  'APROBADO',
-  'ENTREGADO'
-];
+const isValidDate = (value) => {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+};
 
 /**
  * 1. Esquema para CREAR un Objeto (POST /api/objects)
  */
-export const crearObjetoSchema = z.object({
+export const createObjectSchema = z.object({
   body: z
     .object({
-      categoria: z.enum(categoriasValidas, {
+      categoria: z.enum(validCategories, {
         errorMap: () => ({
-          message: `La categoría debe ser una de las siguientes: ${categoriasValidas.join(', ')}`
+          message: `La categoría debe ser una de las siguientes: ${validCategories.join(', ')}`
         })
       }),
 
@@ -43,20 +42,24 @@ export const crearObjetoSchema = z.object({
         .min(3, 'El lugar de hallazgo debe tener al menos 3 caracteres')
         .max(200, 'El lugar de hallazgo no puede exceder 200 caracteres'),
 
-      titularRut: z
-        .string()
-        .trim()
-        .regex(rutRegex, 'Formato de RUT inválido. Ejemplo: 12345678-9')
-        .nullable()
-        .optional(),
+      titularRut: z.preprocess(
+        (value) => value === '' ? null : value,
+        z.string()
+          .trim()
+          .regex(rutRegex, 'Formato de RUT inválido. Ejemplo: 12345678-9')
+          .nullable()
+          .optional()
+      ),
 
-      titularNombre: z
-        .string()
-        .trim()
-        .min(2, 'El nombre del titular debe tener al menos 2 caracteres')
-        .max(100)
-        .nullable()
-        .optional(),
+      titularNombre: z.preprocess(
+        (value) => value === '' ? null : value,
+        z.string()
+          .trim()
+          .min(2, 'El nombre del titular debe tener al menos 2 caracteres')
+          .max(100)
+          .nullable()
+          .optional()
+      ),
 
       puntoId: z.coerce
         .number({ required_error: 'El ID del punto de entrega es obligatorio' })
@@ -64,36 +67,48 @@ export const crearObjetoSchema = z.object({
         .positive('El ID del punto de entrega debe ser mayor a 0'),
 
     })
-    // Regla condicional: exige titularRut si la categoría es DOCUMENTOS_Y_TARJETAS
-    .superRefine((data, ctx) => {
-      if (data.categoria === 'DOCUMENTOS_Y_TARJETAS' && !data.titularRut) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['titularRut'],
-          message: 'El RUT del titular es obligatorio cuando la categoría es DOCUMENTOS_Y_TARJETAS'
-        });
-      }
-    })
 });
 
 /**
  * 2. Esquema para ACTUALIZAR un Objeto (PATCH /api/objects/:id)
  */
-export const actualizarObjetoSchema = z.object({
+export const updateObjectSchema = z.object({
   params: z.object({
     id: z.coerce
       .number({ invalid_type_error: 'El ID debe ser un número entero' })
       .int()
       .positive('El ID debe ser mayor a 0')
+      .max(2147483647, 'El ID está fuera de rango')
   }),
   body: z
     .object({
-      categoria: z.enum(categoriasValidas),
-      descripcion: z.string().trim().min(3).max(500),
-      lugarHallazgo: z.string().trim().min(3).max(200),
-      titularRut: z.string().trim().regex(rutRegex, 'Formato de RUT inválido').nullable(),
-      titularNombre: z.string().trim().min(2).max(100).nullable(),
-      puntoId: z.coerce.number().int().positive()
+      categoria: z.enum(validCategories),
+      descripcion: z
+        .string()
+        .trim()
+        .min(3, 'La descripción debe tener al menos 3 caracteres')
+        .max(400, 'La descripción no puede exceder 400 caracteres'),
+      lugarHallazgo: z
+        .string()
+        .trim()
+        .min(3, 'El lugar de hallazgo debe tener al menos 3 caracteres')
+        .max(100, 'El lugar de hallazgo no puede exceder 100 caracteres'),
+      titularRut: z.preprocess(
+        (value) => value === '' ? null : value,
+        z.string().trim().regex(rutRegex, 'Formato de RUT inválido').nullable()
+      ),
+      titularNombre: z.preprocess(
+        (value) => value === '' ? null : value,
+        z.string()
+          .trim()
+          .max(100, 'El nombre del titular no puede exceder 100 caracteres')
+          .nullable()
+      ),
+      puntoId: z.coerce
+        .number()
+        .int()
+        .positive()
+        .max(2147483647, 'El ID del punto está fuera de rango')
     })
     .partial()
     .refine((data) => Object.keys(data).length > 0, {
@@ -104,7 +119,7 @@ export const actualizarObjetoSchema = z.object({
 /**
  * 3. Esquema para validar ID por parámetro de URL (GET / DELETE /api/objects/:id)
  */
-export const objetoIdParamSchema = z.object({
+export const objectIdParamSchema = z.object({
   params: z.object({
     id: z.coerce
       .number({ invalid_type_error: 'El ID debe ser un número entero' })
@@ -117,13 +132,20 @@ export const objetoIdParamSchema = z.object({
  * 4. Esquema para BÚSQUEDA, FILTRADO Y PAGINACIÓN (GET /api/objects)
  * Aprovecha los índices definidos en Prisma: @@index([estado]), @@index([categoria]), @@index([puntoId])
  */
-export const consultarObjetosQuerySchema = z.object({
+export const listObjectsQuerySchema = z.object({
   query: z.object({
-    categoria: z.enum(categoriasValidas).optional(),
-    estado: z.enum(estadosValidos).optional(),
+    categoria: z.enum(validCategories).optional(),
     puntoId: z.coerce.number().int().positive().optional(),
     usuarioHalladorId: z.coerce.number().int().positive().optional(),
     titularRut: z.string().trim().optional(),
+    desde: z.string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha desde debe tener formato YYYY-MM-DD')
+      .refine(isValidDate, 'La fecha desde no es válida')
+      .optional(),
+    hasta: z.string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha hasta debe tener formato YYYY-MM-DD')
+      .refine(isValidDate, 'La fecha hasta no es válida')
+      .optional(),
     
     // Búsqueda abierta por texto
     search: z.string().trim().optional(),
