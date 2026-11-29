@@ -1,9 +1,9 @@
-import * as objectService from "../services/object.services.js";
+import * as objectService from "../services/object.service.js";
 import path from "node:path";
 import fs from "node:fs/promises";
 import { uploadDirectory } from "../middlewares/photo-upload.middleware.js";
 
-const MENSAJE_SIN_PERMISO = "No tienes permiso para realizar esta acción";
+const NO_PERMISSION_MESSAGE = "No tienes permiso para realizar esta acción";
 
 const deleteUploadedFiles = (files) =>
   Promise.all(files.map((file) => fs.unlink(file.path).catch(() => undefined)));
@@ -29,7 +29,7 @@ export const getObjectPhoto = async (req, res) => {
     const isPointAdmin = req.user?.rol === "ADMIN_PUNTO";
     const isOwner = req.user?.id === photo.objeto.usuarioHalladorId;
     if (!isSystemAdmin && !isPointAdmin && !isOwner) {
-      return res.status(403).json({ error: MENSAJE_SIN_PERMISO });
+      return res.status(403).json({ error: NO_PERMISSION_MESSAGE });
     }
 
     return res.sendFile(path.join(uploadDirectory, photo.urlArchivo));
@@ -63,7 +63,7 @@ export const uploadObjectPhotos = async (req, res) => {
     if (!userCanEditPhotos) {
       await deleteUploadedFiles(uploadedFiles);
       return res.status(403).json({
-        error: MENSAJE_SIN_PERMISO,
+        error: NO_PERMISSION_MESSAGE,
       });
     }
 
@@ -98,7 +98,7 @@ export const deleteObjectPhoto = async (req, res) => {
       object?.estado === "PENDIENTE";
 
     if (!isSystemAdmin && !isPointAdmin && !isOwner) {
-      return res.status(403).json({ error: MENSAJE_SIN_PERMISO });
+      return res.status(403).json({ error: NO_PERMISSION_MESSAGE });
     }
     await objectService.removeObjectPhoto(
       req.params.objectId,

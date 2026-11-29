@@ -1,8 +1,8 @@
-import * as objectService from "../services/object.services.js";
+import * as objectService from "../services/object.service.js";
 import prisma from "../config/prisma.js";
-import { enviarCorreoDocumentoDisponible } from "../utils/mailer.js";
+import { sendDocumentAvailableEmail } from "../utils/mailer.js";
 
-const MENSAJE_SIN_PERMISO = "No tienes permiso para realizar esta acción";
+const NO_PERMISSION_MESSAGE = "No tienes permiso para realizar esta acción";
 
 export const createObject = async (req, res) => {
   try {
@@ -65,11 +65,11 @@ export const updateObject = async (req, res) => {
     const isAuthor = req.user.id === pre.usuarioHalladorId;
 
     if (!(isSystemAdmin || isPointAdmin || isAuthor)) {
-      return res.status(403).json({ error: MENSAJE_SIN_PERMISO });
+      return res.status(403).json({ error: NO_PERMISSION_MESSAGE });
     }
 
     if (pre.estado !== "PENDIENTE") {
-      return res.status(403).json({ error: MENSAJE_SIN_PERMISO });
+      return res.status(403).json({ error: NO_PERMISSION_MESSAGE });
     }
 
     const allowedFields = [
@@ -93,11 +93,11 @@ export const updateObject = async (req, res) => {
     }
 
     if (data.puntoId !== undefined) {
-      const punto = await prisma.puntoEntrega.findUnique({
+      const deliveryPoint = await prisma.puntoEntrega.findUnique({
         where: { id: Number(data.puntoId) },
         select: { id: true },
       });
-      if (!punto) {
+      if (!deliveryPoint) {
         return res.status(404).json({ error: "El punto de entrega no existe" });
       }
     }
@@ -147,7 +147,7 @@ export const approveObject = async (req, res) => {
       (isSystemAdmin || isPointAdmin || isAuthor) && !isApproved;
 
     if (!canApprove) {
-      return res.status(403).json({ error: MENSAJE_SIN_PERMISO });
+      return res.status(403).json({ error: NO_PERMISSION_MESSAGE });
     }
 
     const updated = await objectService.approveObject(
@@ -166,15 +166,15 @@ export const approveObject = async (req, res) => {
         );
 
         if (match.status === "MATCH") {
-          const point = await prisma.puntoEntrega.findUnique({
+          const deliveryPoint = await prisma.puntoEntrega.findUnique({
             where: { id: updated.objeto.puntoId },
             select: { nombre: true },
           });
-          await enviarCorreoDocumentoDisponible(
+          await sendDocumentAvailableEmail(
             match.user.correo,
             match.user.nombre,
             updated.objeto.descripcion,
-            point?.nombre,
+            deliveryPoint?.nombre,
           );
           notification = {
             status: "SENT",
@@ -231,7 +231,7 @@ export const deletePendingObject = async (req, res) => {
     const isAuthor = req.user.id === pre.usuarioHalladorId;
 
     if (!isSystemAdmin && !isPointAdmin && !isAuthor) {
-      return res.status(403).json({ error: MENSAJE_SIN_PERMISO });
+      return res.status(403).json({ error: NO_PERMISSION_MESSAGE });
     }
     if (pre.estado !== "PENDIENTE") {
       return res.status(403).json({

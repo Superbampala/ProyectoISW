@@ -1,8 +1,8 @@
-import { deleteExpiredPendingObjects } from "./object.services.js";
+import { deleteExpiredPendingObjects } from "./object.service.js";
 
 const CLEANUP_INTERVAL_MS = 60 * 1000;
 
-export const startExpiredObjectsCleanupScheduler = () => {
+export const startExpiredObjectCleanupScheduler = () => {
   let running = false;
 
   const runCleanup = async () => {

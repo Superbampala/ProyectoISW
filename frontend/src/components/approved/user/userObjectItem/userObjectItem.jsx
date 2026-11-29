@@ -1,16 +1,16 @@
 import { useState} from "react";
 import "./userObjectItem.css";
-import ObjectDetailsModal from "../userObjectDetailsModal/userObjectDetailsModal";
+import UserObjectDetailsModal from "../userObjectDetailsModal/userObjectDetailsModal";
 
-function formatCategory(categoria = "") {
-  const text = categoria.replaceAll("_", " ").toLowerCase();
+function formatCategory(category = "") {
+  const text = category.replaceAll("_", " ").toLowerCase();
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-export default function UserObjectItem({ obj }) {
+export default function UserObjectItem({ object }) {
   const [isOpen, setIsOpen] = useState(false);
 
-  const category = formatCategory(obj.categoria);
+  const category = formatCategory(object.categoria);
 
   function openDetails() {
     setIsOpen(true);
@@ -26,12 +26,12 @@ export default function UserObjectItem({ obj }) {
         <div className="card__header">
           <h2 className="card__title">{category}</h2>
         </div>
-        <p className="card__text">{obj.descripcion}</p>
-        <p className="card__meta">{obj.lugarHallazgo}</p>
+        <p className="card__text">{object.descripcion}</p>
+        <p className="card__meta">{object.lugarHallazgo}</p>
       </div>
       {isOpen && (
-        <ObjectDetailsModal
-          object={obj}
+        <UserObjectDetailsModal
+          object={object}
           onClose={closeDetails}
         />
       )}

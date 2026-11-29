@@ -18,69 +18,69 @@ import {
   deleteObjectPhoto,
 } from '../controllers/objectPhoto.controller.js';
 import { getDeliveryPoints } from '../controllers/objectPoint.controller.js';
-import { autenticarSesion, exigirRol } from '../middlewares/auth.middleware.js';
+import { authenticateSession, requireRole } from '../middlewares/auth.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import {
-  actualizarObjetoSchema,
-  consultarObjetosQuerySchema,
-  objetoIdParamSchema,
-  crearObjetoSchema,
+  updateObjectSchema,
+  listObjectsQuerySchema,
+  objectIdParamSchema,
+  createObjectSchema,
 } from '../schemas/object.schema.js';
 import {
-  fotoObjetoParamsSchema,
-  objetoFotoParamSchema,
-} from '../schemas/foto.schema.js';
+  objectPhotoParamsSchema,
+  objectPhotoParamSchema,
+} from '../schemas/photo.schema.js';
 import { uploadObjectPhotos as uploadObjectPhotosMiddleware } from '../middlewares/photo-upload.middleware.js';
 
 const router = Router();
 
 router.post(
   '/',
-  autenticarSesion,
-  exigirRol('USUARIO_UBB', 'ADMIN_PUNTO', 'ADMIN_SISTEMA'),
+  authenticateSession,
+  requireRole('USUARIO_UBB', 'ADMIN_PUNTO', 'ADMIN_SISTEMA'),
   uploadObjectPhotosMiddleware,
-  validate(crearObjetoSchema),
+  validate(createObjectSchema),
   createObject
 );
 router.get(
   '/',
-  autenticarSesion,
-  exigirRol('USUARIO_UBB', 'ADMIN_PUNTO', 'ADMIN_SISTEMA'),
-  validate(consultarObjetosQuerySchema),
+  authenticateSession,
+  requireRole('USUARIO_UBB', 'ADMIN_PUNTO', 'ADMIN_SISTEMA'),
+  validate(listObjectsQuerySchema),
   getApprovedObjects
 );
 router.get(
   '/admin/approved',
-  autenticarSesion,
-  validate(consultarObjetosQuerySchema),
+  authenticateSession,
+  validate(listObjectsQuerySchema),
   getApprovedObjectsForPointAdmin,
 );
-//router.get('/pending', autenticarSesion, validate(consultarObjetosQuerySchema), getAllPendingObjects);
-//router.get('/pending/user', autenticarSesion, validate(consultarObjetosQuerySchema), getPendingObjectsByUser);
-router.get('/pending', autenticarSesion, exigirRol('ADMIN_PUNTO', 'ADMIN_SISTEMA'), validate(consultarObjetosQuerySchema), getAllPendingObjects);
-router.get('/pending/user', autenticarSesion, exigirRol('USUARIO_UBB'), validate(consultarObjetosQuerySchema), getPendingObjectsByUser);
+//router.get('/pending', authenticateSession, validate(listObjectsQuerySchema), getAllPendingObjects);
+//router.get('/pending/user', authenticateSession, validate(listObjectsQuerySchema), getPendingObjectsByUser);
+router.get('/pending', authenticateSession, requireRole('ADMIN_PUNTO', 'ADMIN_SISTEMA'), validate(listObjectsQuerySchema), getAllPendingObjects);
+router.get('/pending/user', authenticateSession, requireRole('USUARIO_UBB'), validate(listObjectsQuerySchema), getPendingObjectsByUser);
 router.get('/options', getObjectOptions);
 router.get('/puntos-entrega', getDeliveryPoints);
-router.patch('/:id', autenticarSesion, validate(actualizarObjetoSchema), updateObject);
-router.patch('/:id/approve', autenticarSesion, exigirRol('ADMIN_PUNTO', 'ADMIN_SISTEMA'), validate(objetoIdParamSchema), approveObject);
-router.delete('/:id', autenticarSesion, exigirRol('ADMIN_PUNTO', 'ADMIN_SISTEMA'), validate(objetoIdParamSchema), deletePendingObject);
+router.patch('/:id', authenticateSession, validate(updateObjectSchema), updateObject);
+router.patch('/:id/approve', authenticateSession, requireRole('ADMIN_PUNTO', 'ADMIN_SISTEMA'), validate(objectIdParamSchema), approveObject);
+router.delete('/:id', authenticateSession, requireRole('ADMIN_PUNTO', 'ADMIN_SISTEMA'), validate(objectIdParamSchema), deletePendingObject);
 router.post(
   '/:objectId/photos',
-  autenticarSesion,
-  validate(objetoFotoParamSchema),
+  authenticateSession,
+  validate(objectPhotoParamSchema),
   uploadObjectPhotosMiddleware,
   uploadObjectPhotos
 );
 router.get(
   '/:objectId/photos/:photoId',
-  autenticarSesion,
-  validate(fotoObjetoParamsSchema),
+  authenticateSession,
+  validate(objectPhotoParamsSchema),
   getObjectPhoto
 );
 router.delete(
   '/:objectId/photos/:photoId',
-  autenticarSesion,
-  validate(fotoObjetoParamsSchema),
+  authenticateSession,
+  validate(objectPhotoParamsSchema),
   deleteObjectPhoto
 );
 

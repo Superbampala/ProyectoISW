@@ -2,7 +2,7 @@ import prisma from "../config/prisma.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 
-const categorias = [
+const categories = [
   "DOCUMENTOS_Y_TARJETAS",
   "ELECTRONICA",
   "ROPA_Y_ACCESORIOS",
@@ -425,11 +425,11 @@ export const getDeliveryPoints = () => {
 };
 
 export const getObjectOptions = async () => {
-  const puntosEntrega = await getDeliveryPoints();
+  const deliveryPoints = await getDeliveryPoints();
 
   return {
-    categorias,
-    puntosEntrega,
+    categorias: categories,
+    puntosEntrega: deliveryPoints,
   };
 };
 
@@ -494,7 +494,7 @@ export const findVerifiedOwnerByRut = async (rut) => {
   return { status: "NO_MATCH" };
 };
 
-export const approveObject = async (id, usuarioId) => {
+export const approveObject = async (id, userId) => {
   const objetoId = Number(id);
 
   return prisma.$transaction(async (tx) => {
@@ -516,7 +516,7 @@ export const approveObject = async (id, usuarioId) => {
       data: {
         objetoId,
         objetoIdHistorico: objetoId,
-        usuarioId: Number(usuarioId),
+        usuarioId: Number(userId),
         tipoOperacion: "APROBACION",
       },
     });
@@ -528,7 +528,7 @@ export const approveObject = async (id, usuarioId) => {
   });
 };
 
-export const deleteObject = async (id, usuarioId) => {
+export const deleteObject = async (id, userId) => {
   const objetoId = Number(id);
 
   return prisma.$transaction(async (tx) => {
@@ -553,7 +553,7 @@ export const deleteObject = async (id, usuarioId) => {
       data: {
         objetoId,
         objetoIdHistorico: objetoId,
-        usuarioId: Number(usuarioId),
+        usuarioId: Number(userId),
         tipoOperacion: "ELIMINACION_MANUAL",
       },
     });

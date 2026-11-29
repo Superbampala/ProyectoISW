@@ -1,5 +1,5 @@
 export { usePendingObjects } from "./usePendingObjects";
-export { useGetApprovedObjects } from "./useApprovedObjects";
+export { useApprovedObjects } from "./useApprovedObjects";
 export { useCreateObject, useDeliveryPoints } from "./useCreateObject";
 export { useObjectOptions } from "./useObjectOptions";
 export {
@@ -7,4 +7,4 @@ export {
   useApproveObject,
   useDeletePendingObject,
 } from "./useEditObject";
-export { useEditObjectPhotos } from "./useObjectPhotos";
+export { useObjectPhotos } from "./useObjectPhotos";

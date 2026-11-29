@@ -2,35 +2,35 @@ import { z } from 'zod';
 
 const rutRegex = /^(\d{1,2}\.?\d{3}\.?\d{3}-[\dkK])$/;
 
-const tieneDigitoVerificadorValido = (rut) => {
-  const [numero, digitoIngresado] = rut
+const hasValidCheckDigit = (rut) => {
+  const [numberPart, inputCheckDigit] = rut
     .replace(/\./g, '')
     .toUpperCase()
     .split('-');
 
-  if (!numero || !/^\d+$/.test(numero) || !/^(?:\d|K)$/.test(digitoIngresado ?? '')) {
+  if (!numberPart || !/^\d+$/.test(numberPart) || !/^(?:\d|K)$/.test(inputCheckDigit ?? '')) {
     return false;
   }
 
-  let suma = 0;
+  let sum = 0;
   let factor = 2;
 
-  for (let indice = numero.length - 1; indice >= 0; indice -= 1) {
-    suma += Number(numero[indice]) * factor;
+  for (let index = numberPart.length - 1; index >= 0; index -= 1) {
+    sum += Number(numberPart[index]) * factor;
     factor = factor === 7 ? 2 : factor + 1;
   }
 
-  const resultado = 11 - (suma % 11);
-  const digitoCalculado =
-    resultado === 11 ? '0' : resultado === 10 ? 'K' : String(resultado);
+  const result = 11 - (sum % 11);
+  const calculatedCheckDigit =
+    result === 11 ? '0' : result === 10 ? 'K' : String(result);
 
-  return digitoIngresado === digitoCalculado;
+  return inputCheckDigit === calculatedCheckDigit;
 };
 
 // Lista de dominios institucionales autorizados
-const DOMINIOS_PERMITIDOS = ['@ubiobio.cl', '@alumnos.ubiobio.cl'];
+const ALLOWED_DOMAINS = ['@ubiobio.cl', '@alumnos.ubiobio.cl'];
 
-export const registroSchema = z.object({
+export const registrationSchema = z.object({
   body: z.object({
     nombre: z
       .string({ required_error: 'El nombre es obligatorio' })
@@ -41,7 +41,7 @@ export const registroSchema = z.object({
       .string({ required_error: 'El RUT es obligatorio' })
       .trim()
       .regex(rutRegex, 'Formato de RUT inválido. Ejemplo: 12345678-5')
-      .refine(tieneDigitoVerificadorValido, {
+      .refine(hasValidCheckDigit, {
         message: 'El dígito verificador del RUT no es válido'
       }),
 
@@ -50,7 +50,7 @@ export const registroSchema = z.object({
       .trim()
       .email('Debe ser un correo electrónico válido')
       .refine(
-        (email) => DOMINIOS_PERMITIDOS.some((dominio) => email.toLowerCase().endsWith(dominio)),
+        (email) => ALLOWED_DOMAINS.some((dominio) => email.toLowerCase().endsWith(dominio)),
         { message: 'El correo debe pertenecer al dominio institucional (@ubiobio.cl o @alumnos.ubiobio.cl)' }
       ),
 
@@ -61,7 +61,7 @@ export const registroSchema = z.object({
 });
 
 // VALIDA EL TOKEN RECIBIDO EN EL ENLACE DE VERIFICACION
-export const verificarCorreoSchema = z.object({
+export const verifyEmailSchema = z.object({
   query: z.object({
     token: z
       .string({ required_error: 'El token de verificación es obligatorio' })
@@ -71,7 +71,7 @@ export const verificarCorreoSchema = z.object({
 });
 
 // Validación para el reenvío de correo (POST /api/auth/reenviar-verificacion)
-export const reenviarVerificacionSchema = z.object({
+export const resendVerificationSchema = z.object({
   body: z.object({
     correo: z
       .string({ required_error: 'El correo es obligatorio' })
@@ -81,7 +81,7 @@ export const reenviarVerificacionSchema = z.object({
   })
 });
 
-export const solicitarRecuperacionSchema = z.object({
+export const requestPasswordResetSchema = z.object({
   body: z.object({
     correo: z
       .string({ required_error: 'El correo es obligatorio' })
@@ -91,7 +91,7 @@ export const solicitarRecuperacionSchema = z.object({
   })
 });
 
-export const restablecerPasswordSchema = z.object({
+export const resetPasswordSchema = z.object({
   body: z.object({
     token: z
       .string({ required_error: 'El token es obligatorio' })
@@ -104,7 +104,7 @@ export const restablecerPasswordSchema = z.object({
 });
 
 // VALIDA LAS CREDENCIALES DEL INICIO DE SESION
-export const inicioSesionSchema = z.object({
+export const loginSchema = z.object({
   body: z.object({
     correo: z
       .string({ required_error: 'El correo es obligatorio' })
@@ -118,7 +118,7 @@ export const inicioSesionSchema = z.object({
 });
 
 // VALIDA LOS ROLES QUE PUEDE ASIGNAR EL ADMINISTRADOR DEL SISTEMA
-export const actualizarRolSchema = z.object({
+export const updateRoleSchema = z.object({
   params: z.object({
     id: z.coerce.number().int().positive('El ID debe ser mayor a 0')
   }),

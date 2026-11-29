@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { API_URL, getAuthHeaders } from "../api/config";
 
-export function useEditObjectPhotos() {
+export function useObjectPhotos() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 

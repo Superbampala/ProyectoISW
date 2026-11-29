@@ -23,11 +23,11 @@ export const getCurrentTimeConfiguration = async () => {
   return configuration;
 };
 
-export const createTimeConfiguration = (horasLimite, actualizadoPorId) =>
+export const createTimeConfiguration = (hoursLimit, updatedByUserId) =>
   prisma.configuracionHora.create({
     data: {
-      horasLimite: Number(horasLimite),
-      actualizadoPorId: Number(actualizadoPorId),
+      horasLimite: Number(hoursLimit),
+      actualizadoPorId: Number(updatedByUserId),
     },
     include: {
       actualizadoPor: {
@@ -36,11 +36,15 @@ export const createTimeConfiguration = (horasLimite, actualizadoPorId) =>
     },
   });
 
-export const getTimeConfigurationHistory = async ({ page, limit, actualizadoPorId }) => {
-  const where = actualizadoPorId
-    ? { actualizadoPorId: Number(actualizadoPorId) }
+export const getTimeConfigurationHistory = async ({
+  page,
+  limit,
+  actualizadoPorId: updatedByUserId,
+}) => {
+  const where = updatedByUserId
+    ? { actualizadoPorId: Number(updatedByUserId) }
     : {};
-  const [registros, total] = await prisma.$transaction([
+  const [records, total] = await prisma.$transaction([
     prisma.configuracionHora.findMany({
       where,
       orderBy: { fechaCambio: "desc" },
@@ -55,5 +59,5 @@ export const getTimeConfigurationHistory = async ({ page, limit, actualizadoPorI
     prisma.configuracionHora.count({ where }),
   ]);
 
-  return { registros, total, pagina: page, limite: limit };
+  return { registros: records, total, pagina: page, limite: limit };
 };

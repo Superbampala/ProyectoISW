@@ -1,9 +1,9 @@
 import "./pendingObjectDetailsModal.css";
 import { useState } from "react";
-import ConfirmationDialog from "../../confirmationInput/confirmationInput";
-import { useEditObject, useApproveObject, useDeletePendingObject } from "../../../Hooks/useEditObject";
-import { useObjectOptions } from "../../../Hooks/useObjectOptions";
-import { useEditObjectPhotos } from "../../../Hooks/useObjectPhotos";
+import ConfirmationDialog from "../../confirmationDialog/confirmationDialog";
+import { useEditObject, useApproveObject, useDeletePendingObject } from "../../../hooks/useEditObject";
+import { useObjectOptions } from "../../../hooks/useObjectOptions";
+import { useObjectPhotos } from "../../../hooks/useObjectPhotos";
 import ProtectedPhoto from "../../protectedPhoto/protectedPhoto";
 import { getSession } from "../../../api/config";
 
@@ -31,7 +31,7 @@ function formatCategory(category) {
     .replace(/^\w/, (letter) => letter.toUpperCase());
 }
 
-export default function ObjectDetailsModal({
+export default function PendingObjectDetailsModal({
   object,
   onClose,
   onSaved,
@@ -57,7 +57,7 @@ export default function ObjectDetailsModal({
     removePhoto,
     loading: photosSaving,
     error: photosError,
-  } = useEditObjectPhotos();
+  } = useObjectPhotos();
   const [removedPhotoIds, setRemovedPhotoIds] = useState([]);
   const [newPhotos, setNewPhotos] = useState([]);
   const [expandedPhotoId, setExpandedPhotoId] = useState(null);
