@@ -5,6 +5,13 @@ import { Prisma } from '@prisma/client';
  * Captura excepciones no controladas y errores específicos de Prisma.
  */
 export const errorHandler = (err, req, res, next) => {
+  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    return res.status(400).json({
+      status: 'fail',
+      message: 'El cuerpo de la petición contiene un JSON malformado.'
+    });
+  }
+
   console.error('💥 Error capturado:', err);
 
   // Errores de Prisma (códigos de error conocidos)
