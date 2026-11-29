@@ -7,7 +7,7 @@ function formatCategory(category) {
     .replace(/^\w/, (letter) => letter.toUpperCase());
 }
 
-export default function ObjectDetailsModal({ object, onClose }) {
+export default function UserObjectDetailsModal({ object, onClose }) {
   function handleBackdropClick(event) {
     event.stopPropagation();
     onClose();

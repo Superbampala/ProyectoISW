@@ -3,7 +3,7 @@ import { z } from 'zod';
 /**
  * 1. Esquema para CREAR una asignación (POST /api/admin-puntos)
  */
-export const crearAsignacionSchema = z.object({
+export const createAssignmentSchema = z.object({
   body: z.object({
     usuarioId: z.coerce
       .number({ required_error: 'El ID del usuario es obligatorio' })
@@ -21,7 +21,7 @@ export const crearAsignacionSchema = z.object({
  * 2. Esquema para ELIMINAR / DESASIGNAR por clave compuesta 
  * (DELETE /api/admin-puntos/:usuarioId/:puntoId)
  */
-export const asignacionCompuestaParamSchema = z.object({
+export const compoundAssignmentParamSchema = z.object({
   params: z.object({
     usuarioId: z.coerce
       .number({ invalid_type_error: 'El ID del usuario debe ser un número entero' })
@@ -39,7 +39,7 @@ export const asignacionCompuestaParamSchema = z.object({
  * 3. Esquema para CONSULTAR / FILTRAR asignaciones (GET /api/admin-puntos)
  * Permite buscar todos los puntos de un usuario o todos los usuarios de un punto
  */
-export const consultarAsignacionesQuerySchema = z.object({
+export const listAssignmentsQuerySchema = z.object({
   query: z.object({
     usuarioId: z.coerce.number().int().positive().optional(),
     puntoId: z.coerce.number().int().positive().optional(),

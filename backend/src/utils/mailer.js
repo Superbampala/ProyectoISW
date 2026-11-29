@@ -1,7 +1,7 @@
 import nodemailer from 'nodemailer';
 
-const escaparHtml = (valor) =>
-  String(valor ?? '')
+const escapeHtml = (value) =>
+  String(value ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -18,15 +18,15 @@ const transporter = nodemailer.createTransport({
 });
 
 // ENVIA EL ENLACE PARA VERIFICAR EL CORREO
-export const enviarCorreoVerificacion = async (correoDestino, enlace) => {
+export const sendVerificationEmail = async (recipientEmail, link) => {
   const mailOptions = {
     from: `"Sistema UBB" <${process.env.EMAIL_USER}>`,
-    to: correoDestino,
+    to: recipientEmail,
     subject: 'Verifica tu cuenta de correo',
     html: `
       <h2>¡Bienvenido al sistema!</h2>
       <p>Para activar tu cuenta, haz clic en el siguiente enlace:</p>
-      <a href="${enlace}" style="padding: 10px 15px; background-color: #0056b3; color: white; text-decoration: none; border-radius: 5px;">
+      <a href="${link}" style="padding: 10px 15px; background-color: #0056b3; color: white; text-decoration: none; border-radius: 5px;">
         Verificar mi correo
       </a>
       <p>Este enlace expirará en 24 horas.</p>
@@ -36,15 +36,15 @@ export const enviarCorreoVerificacion = async (correoDestino, enlace) => {
   await transporter.sendMail(mailOptions);
 };
 
-export const enviarCorreoRecuperacion = async (correoDestino, enlace) => {
+export const sendPasswordResetEmail = async (recipientEmail, link) => {
   const mailOptions = {
     from: `"Sistema UBB" <${process.env.EMAIL_USER}>`,
-    to: correoDestino,
+    to: recipientEmail,
     subject: 'Restablece tu contraseña',
     html: `
       <h2>Recuperación de contraseña</h2>
       <p>Solicitaste restablecer tu contraseña. Usa el siguiente enlace:</p>
-      <a href="${enlace}" style="padding: 10px 15px; background-color: #0056b3; color: white; text-decoration: none; border-radius: 5px;">
+      <a href="${link}" style="padding: 10px 15px; background-color: #0056b3; color: white; text-decoration: none; border-radius: 5px;">
         Restablecer contraseña
       </a>
       <p>Este enlace expirará en 1 hora y solo puede usarse una vez.</p>
@@ -54,24 +54,24 @@ export const enviarCorreoRecuperacion = async (correoDestino, enlace) => {
   await transporter.sendMail(mailOptions);
 };
 
-export const enviarCorreoDocumentoDisponible = async (
-  correoDestino,
-  nombreTitular,
-  descripcionDocumento,
-  nombrePunto,
+export const sendDocumentAvailableEmail = async (
+  recipientEmail,
+  holderName,
+  documentDescription,
+  deliveryPointName,
 ) => {
-  const nombreSeguro = escaparHtml(nombreTitular);
-  const descripcionSegura = escaparHtml(descripcionDocumento);
-  const puntoSeguro = escaparHtml(nombrePunto);
+  const safeHolderName = escapeHtml(holderName);
+  const safeDocumentDescription = escapeHtml(documentDescription);
+  const safeDeliveryPointName = escapeHtml(deliveryPointName);
   const mailOptions = {
     from: `"Sistema UBB" <${process.env.EMAIL_USER}>`,
-    to: correoDestino,
+    to: recipientEmail,
     subject: 'Documento disponible para retirar',
     html: `
-      <h2>Hola ${nombreSeguro}</h2>
+      <h2>Hola ${safeHolderName}</h2>
       <p>Se encontró un documento registrado a tu nombre y ya está disponible para retiro.</p>
-      <p><strong>Documento:</strong> ${descripcionSegura}</p>
-      ${nombrePunto ? `<p><strong>Punto de entrega:</strong> ${puntoSeguro}</p>` : ''}
+      <p><strong>Documento:</strong> ${safeDocumentDescription}</p>
+      ${deliveryPointName ? `<p><strong>Punto de entrega:</strong> ${safeDeliveryPointName}</p>` : ''}
       <p>Acércate al punto de entrega correspondiente para continuar con el retiro.</p>
     `
   };

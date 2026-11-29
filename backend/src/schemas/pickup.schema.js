@@ -6,7 +6,7 @@ const rutRegex = /^(\d{1,2}\.?\d{3}\.?\d{3}-[\dkK])$/;
 /**
  * 1. Esquema para REGISTRAR un Retiro (POST /api/retiros)
  */
-export const crearRetiroSchema = z.object({
+export const createPickupSchema = z.object({
   body: z.object({
     rutRetiro: z
       .string({ required_error: 'El RUT del retirador es obligatorio' })
@@ -44,7 +44,7 @@ export const crearRetiroSchema = z.object({
  * 2. Esquema para ACTUALIZAR un Retiro (PATCH /api/retiros/:id)
  * Útil para correcciones administrativas (ej. vincular una cuenta existente o corregir un RUT).
  */
-export const actualizarRetiroSchema = z.object({
+export const updatePickupSchema = z.object({
   params: z.object({
     id: z.coerce
       .number({ invalid_type_error: 'El ID debe ser un número entero' })
@@ -66,7 +66,7 @@ export const actualizarRetiroSchema = z.object({
 /**
  * 3. Esquema para consultar un Retiro por ID (GET / DELETE /api/retiros/:id)
  */
-export const retiroIdParamSchema = z.object({
+export const pickupIdParamSchema = z.object({
   params: z.object({
     id: z.coerce
       .number({ invalid_type_error: 'El ID debe ser un número entero' })
@@ -78,7 +78,7 @@ export const retiroIdParamSchema = z.object({
 /**
  * 4. Esquema para FILTRAR / CONSULTAR Retiros (GET /api/retiros)
  */
-export const consultarRetirosQuerySchema = z.object({
+export const listPickupsQuerySchema = z.object({
   query: z.object({
     rutRetiro: z.string().trim().optional(),
     objetoId: z.coerce.number().int().positive().optional(),

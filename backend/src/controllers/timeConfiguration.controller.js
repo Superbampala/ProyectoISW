@@ -1,4 +1,4 @@
-import * as configuracionHoraService from "../services/configuracionHora.services.js";
+import * as timeConfigurationService from "../services/timeConfiguration.service.js";
 
 const requireConfigurationAdmin = (req, res) => {
   if (req.user?.rol === "ADMIN_SISTEMA") return true;
@@ -14,7 +14,7 @@ export const getCurrentTimeConfiguration = async (req, res) => {
 
   try {
     const configuration =
-      await configuracionHoraService.getCurrentTimeConfiguration();
+      await timeConfigurationService.getCurrentTimeConfiguration();
     return res.status(200).json(configuration);
   } catch (error) {
     console.error("Error al obtener la configuración de hora:", error);
@@ -29,7 +29,7 @@ export const createTimeConfiguration = async (req, res) => {
 
   try {
     const configuration =
-      await configuracionHoraService.createTimeConfiguration(
+      await timeConfigurationService.createTimeConfiguration(
         req.body.horasLimite,
         req.user.id,
       );
@@ -50,7 +50,7 @@ export const getTimeConfigurationHistory = async (req, res) => {
 
   try {
     const history =
-      await configuracionHoraService.getTimeConfigurationHistory(req.query);
+      await timeConfigurationService.getTimeConfigurationHistory(req.query);
     return res.status(200).json(history);
   } catch (error) {
     console.error("Error al obtener el historial de configuración:", error);

@@ -4,7 +4,7 @@ import { z } from 'zod';
 const rutRegex = /^(\d{1,2}\.?\d{3}\.?\d{3}-[\dkK])$/;
 
 // Reemplaza estos valores según los enums exactos de tu schema.prisma
-const categoriasValidas = [
+const validCategories = [
   'DOCUMENTOS_Y_TARJETAS',
   'ELECTRONICA',
   'ROPA_Y_ACCESORIOS',
@@ -13,20 +13,20 @@ const categoriasValidas = [
   'OTROS'
 ];
 
-const fechaValida = (value) => {
-  const fecha = new Date(`${value}T00:00:00.000Z`);
-  return !Number.isNaN(fecha.getTime()) && fecha.toISOString().startsWith(value);
+const isValidDate = (value) => {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
 };
 
 /**
  * 1. Esquema para CREAR un Objeto (POST /api/objects)
  */
-export const crearObjetoSchema = z.object({
+export const createObjectSchema = z.object({
   body: z
     .object({
-      categoria: z.enum(categoriasValidas, {
+      categoria: z.enum(validCategories, {
         errorMap: () => ({
-          message: `La categoría debe ser una de las siguientes: ${categoriasValidas.join(', ')}`
+          message: `La categoría debe ser una de las siguientes: ${validCategories.join(', ')}`
         })
       }),
 
@@ -72,7 +72,7 @@ export const crearObjetoSchema = z.object({
 /**
  * 2. Esquema para ACTUALIZAR un Objeto (PATCH /api/objects/:id)
  */
-export const actualizarObjetoSchema = z.object({
+export const updateObjectSchema = z.object({
   params: z.object({
     id: z.coerce
       .number({ invalid_type_error: 'El ID debe ser un número entero' })
@@ -82,7 +82,7 @@ export const actualizarObjetoSchema = z.object({
   }),
   body: z
     .object({
-      categoria: z.enum(categoriasValidas),
+      categoria: z.enum(validCategories),
       descripcion: z
         .string()
         .trim()
@@ -119,7 +119,7 @@ export const actualizarObjetoSchema = z.object({
 /**
  * 3. Esquema para validar ID por parámetro de URL (GET / DELETE /api/objects/:id)
  */
-export const objetoIdParamSchema = z.object({
+export const objectIdParamSchema = z.object({
   params: z.object({
     id: z.coerce
       .number({ invalid_type_error: 'El ID debe ser un número entero' })
@@ -132,19 +132,19 @@ export const objetoIdParamSchema = z.object({
  * 4. Esquema para BÚSQUEDA, FILTRADO Y PAGINACIÓN (GET /api/objects)
  * Aprovecha los índices definidos en Prisma: @@index([estado]), @@index([categoria]), @@index([puntoId])
  */
-export const consultarObjetosQuerySchema = z.object({
+export const listObjectsQuerySchema = z.object({
   query: z.object({
-    categoria: z.enum(categoriasValidas).optional(),
+    categoria: z.enum(validCategories).optional(),
     puntoId: z.coerce.number().int().positive().optional(),
     usuarioHalladorId: z.coerce.number().int().positive().optional(),
     titularRut: z.string().trim().optional(),
     desde: z.string()
       .regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha desde debe tener formato YYYY-MM-DD')
-      .refine(fechaValida, 'La fecha desde no es válida')
+      .refine(isValidDate, 'La fecha desde no es válida')
       .optional(),
     hasta: z.string()
       .regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha hasta debe tener formato YYYY-MM-DD')
-      .refine(fechaValida, 'La fecha hasta no es válida')
+      .refine(isValidDate, 'La fecha hasta no es válida')
       .optional(),
     
     // Búsqueda abierta por texto

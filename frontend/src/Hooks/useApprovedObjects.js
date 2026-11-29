@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { API_URL, getAuthHeaders, getSession } from "../api/config";
 
-export function useGetApprovedObjects(
+export function useApprovedObjects(
   userRole = getSession()?.usuario?.rol,
 ) {
   const [objects, setObjects] = useState([]);

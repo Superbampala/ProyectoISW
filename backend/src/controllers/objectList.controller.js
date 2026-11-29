@@ -1,4 +1,4 @@
-import * as objectService from "../services/object.services.js";
+import * as objectService from "../services/object.service.js";
 
 export const getObjectOptions = async (req, res) => {
   try {

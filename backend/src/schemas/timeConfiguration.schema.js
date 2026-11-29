@@ -3,7 +3,7 @@ import { z } from 'zod';
 /**
  * 1. Esquema para CREAR / REGISTRAR una nueva Configuración de Hora (POST /api/configuracion-hora)
  */
-export const crearConfiguracionHoraSchema = z.object({
+export const createTimeConfigurationSchema = z.object({
   body: z.object({
     horasLimite: z.coerce
       .number({
@@ -19,7 +19,7 @@ export const crearConfiguracionHoraSchema = z.object({
 /**
  * 2. Esquema para ACTUALIZAR una configuración por ID (PATCH /api/configuracion-hora/:id)
  */
-export const actualizarConfiguracionHoraSchema = z.object({
+export const updateTimeConfigurationSchema = z.object({
   params: z.object({
     id: z.coerce
       .number({ invalid_type_error: 'El ID debe ser un número entero' })
@@ -40,7 +40,7 @@ export const actualizarConfiguracionHoraSchema = z.object({
 /**
  * 3. Esquema para validar ID por parámetro de URL (GET / DELETE /api/configuracion-hora/:id)
  */
-export const configuracionHoraIdParamSchema = z.object({
+export const timeConfigurationIdParamSchema = z.object({
   params: z.object({
     id: z.coerce
       .number({ invalid_type_error: 'El ID debe ser un número entero' })
@@ -52,7 +52,7 @@ export const configuracionHoraIdParamSchema = z.object({
 /**
  * 4. Esquema para CONSULTAR HISTORIAL O PAGINACIÓN (GET /api/configuracion-hora)
  */
-export const consultarConfiguracionesQuerySchema = z.object({
+export const listTimeConfigurationsQuerySchema = z.object({
   query: z.object({
     actualizadoPorId: z.coerce.number().int().positive().optional(),
     page: z.coerce.number().int().positive().default(1),

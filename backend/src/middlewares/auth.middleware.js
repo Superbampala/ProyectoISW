@@ -1,44 +1,44 @@
 import jwt from 'jsonwebtoken';
 import prisma from '../config/prisma.js';
 
-const ROLES_ADMINISTRATIVOS = ['ADMIN_SISTEMA'];
+const ADMINISTRATIVE_ROLES = ['ADMIN_SISTEMA'];
 
-const obtenerToken = (req) => {
+const extractToken = (req) => {
   const authorization = req.header('authorization');
   if (!authorization?.startsWith('Bearer ')) return null;
   return authorization.slice(7).trim();
 };
 
-const verificarToken = (token) => {
-  const secreto = process.env.JWT_SECRET || process.env.SESSION_SECRET;
-  if (!secreto || !token) return null;
+const verifyToken = (token) => {
+  const secret = process.env.JWT_SECRET || process.env.SESSION_SECRET;
+  if (!secret || !token) return null;
   try {
-    return jwt.verify(token, secreto);
+    return jwt.verify(token, secret);
   } catch {
     return null;
   }
 };
 
 // VERIFICA LA SESION Y CARGA EL USUARIO ACTUAL EN req.user
-export const autenticarSesion = async (req, res, next) => {
-  const datos = verificarToken(obtenerToken(req));
-  if (!datos) {
+export const authenticateSession = async (req, res, next) => {
+  const payload = verifyToken(extractToken(req));
+  if (!payload) {
     return res.status(401).json({
       status: 'fail',
       message: 'La sesión no es válida o ha expirado.'
     });
   }
 
-  const usuarioId = Number(datos.sub ?? datos.id);
-  if (!Number.isInteger(usuarioId)) {
+  const userId = Number(payload.sub ?? payload.id);
+  if (!Number.isInteger(userId)) {
     return res.status(401).json({
       status: 'fail',
       message: 'La sesión no es válida o ha expirado.'
     });
   }
 
-  const usuario = await prisma.usuario.findUnique({
-    where: { id: usuarioId },
+  const user = await prisma.usuario.findUnique({
+    where: { id: userId },
     select: {
       id: true,
       nombre: true,
@@ -49,7 +49,7 @@ export const autenticarSesion = async (req, res, next) => {
     }
   });
 
-  if (!usuario || !usuario.habilitado) {
+  if (!user || !user.habilitado) {
     return res.status(401).json({
       status: 'fail',
       message: 'La sesión no es válida o ha expirado.'
@@ -57,8 +57,8 @@ export const autenticarSesion = async (req, res, next) => {
   }
 
   if (
-    typeof datos.versionSesion !== 'number' ||
-    datos.versionSesion !== usuario.versionSesion
+    typeof payload.versionSesion !== 'number' ||
+    payload.versionSesion !== user.versionSesion
   ) {
     return res.status(401).json({
       status: 'fail',
@@ -66,13 +66,13 @@ export const autenticarSesion = async (req, res, next) => {
     });
   }
 
-  const { versionSesion, ...usuarioPublico } = usuario;
-  req.user = usuarioPublico;
+  const { versionSesion, ...publicUser } = user;
+  req.user = publicUser;
   next();
 };
 
 // COMPRUEBA QUE EL USUARIO TENGA UNO DE LOS ROLES PERMITIDOS
-export const exigirRol = (...roles) => (req, res, next) => {
+export const requireRole = (...roles) => (req, res, next) => {
   if (!req.user || !roles.includes(req.user.rol)) {
     return res.status(403).json({
       status: 'fail',
@@ -82,4 +82,4 @@ export const exigirRol = (...roles) => (req, res, next) => {
   next();
 };
 
-export const rolesAdministrativos = ROLES_ADMINISTRATIVOS;
+export const ADMIN_ROLES = ADMINISTRATIVE_ROLES;

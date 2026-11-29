@@ -9,7 +9,7 @@ function formatCategory(category = "") {
     .replace(/^\w/, (letter) => letter.toUpperCase());
 }
 
-export default function ObjectDetailsModal({ object, onClose }) {
+export default function AdminObjectDetailsModal({ object, onClose }) {
   const [expandedPhotoId, setExpandedPhotoId] = useState(null);
 
   function handleBackdropClick(event) {

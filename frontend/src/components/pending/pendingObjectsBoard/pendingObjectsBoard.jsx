@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { usePendingObjects } from "../../../Hooks/usePendingObjects";
+import { usePendingObjects } from "../../../hooks/usePendingObjects";
 import "./pendingObjectsBoard.css";
-import ObjectItem from "../pendingObjectItem/pendingObjectItem";
+import PendingObjectItem from "../pendingObjectItem/pendingObjectItem";
 import { BackIcon } from "../../icons/icons";
 import ObjectFilters from "../../objectFilters/objectFilters";
 
-export default function ObjectsBoard({
+export default function PendingObjectsBoard({
   onBack = () => {},
 }) {
   const [approvalNotice, setApprovalNotice] = useState(null);
@@ -61,10 +61,10 @@ export default function ObjectsBoard({
         {!loading && !error && objects.length > 0 && (
           <>
             <ul className="board__grid">
-              {objects.map((obj) => (
-                <ObjectItem
-                  key={obj.id}
-                  obj={obj}
+              {objects.map((object) => (
+                <PendingObjectItem
+                  key={object.id}
+                  object={object}
                   onUpdated={refetch}
                   onApprovalNotice={setApprovalNotice}
                 />

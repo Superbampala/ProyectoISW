@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 // Define los valores permitidos según tu enum 'Rol' de Prisma
-const rolesValidos = ['ADMIN', 'OPERADOR', 'USUARIO']; // Ajusta según tu enum en Prisma
+const validRoles = ['ADMIN', 'OPERADOR', 'USUARIO']; // Ajusta según tu enum en Prisma
 
 // Regex para validar formato RUT chileno (ej: 12345678-9 o 12.345.678-K)
 const rutRegex = /^(\d{1,2}\.?\d{3}\.?\d{3}-[\dkK])$/;
@@ -9,7 +9,7 @@ const rutRegex = /^(\d{1,2}\.?\d{3}\.?\d{3}-[\dkK])$/;
 /**
  * 1. Esquema para CREAR un usuario
  */
-export const crearUsuarioSchema = z.object({
+export const createUserSchema = z.object({
   body: z.object({
     nombre: z
       .string({ required_error: 'El nombre es obligatorio' })
@@ -33,9 +33,9 @@ export const crearUsuarioSchema = z.object({
       .min(8, 'La contraseña debe tener al menos 8 caracteres')
       .max(100, 'La contraseña no puede exceder 100 caracteres'),
 
-    rol: z.enum(rolesValidos, {
+    rol: z.enum(validRoles, {
       errorMap: () => ({
-        message: `El rol debe ser uno de los siguientes: ${rolesValidos.join(', ')}`
+        message: `El rol debe ser uno de los siguientes: ${validRoles.join(', ')}`
       })
     })
   })
@@ -44,7 +44,7 @@ export const crearUsuarioSchema = z.object({
 /**
  * 2. Esquema para ACTUALIZAR un usuario (Todos los campos del body son opcionales)
  */
-export const actualizarUsuarioSchema = z.object({
+export const updateUserSchema = z.object({
   params: z.object({
     id: z.coerce
       .number({ invalid_type_error: 'El ID debe ser un número entero' })
@@ -57,7 +57,7 @@ export const actualizarUsuarioSchema = z.object({
       rut: z.string().trim().regex(rutRegex, 'Formato de RUT inválido'),
       correo: z.string().trim().email('Correo inválido').toLowerCase(),
       password: z.string().min(8, 'Mínimo 8 caracteres'),
-      rol: z.enum(rolesValidos)
+      rol: z.enum(validRoles)
     })
     .partial() // Hace que todos los campos dentro de body sean opcionales
     .refine((data) => Object.keys(data).length > 0, {
@@ -68,7 +68,7 @@ export const actualizarUsuarioSchema = z.object({
 /**
  * 3. Esquema para validar parámetros de URL con ID (ej: GET /api/usuarios/:id o DELETE)
  */
-export const usuarioIdParamSchema = z.object({
+export const userIdParamSchema = z.object({
   params: z.object({
     id: z.coerce
       .number({ invalid_type_error: 'El ID debe ser un número entero' })
