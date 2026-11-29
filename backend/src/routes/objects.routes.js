@@ -1,19 +1,23 @@
 import { Router } from 'express';
 import {
   createObject,
-  getDeliveryPoints,
-  getObjectPhoto,
-  uploadObjectPhotos,
-  deleteObjectPhoto,
   updateObject,
+  approveObject,
+  deletePendingObject,
+} from '../controllers/object.controller.js';
+import {
   getApprovedObjects,
   getAllPendingObjects,
   getPendingObjectsByUser,
   getApprovedObjectsForPointAdmin,
-  approveObject,
   getObjectOptions,
-  deletePendingObject,
-} from '../controllers/object.controller.js';
+} from '../controllers/objectList.controller.js';
+import {
+  getObjectPhoto,
+  uploadObjectPhotos,
+  deleteObjectPhoto,
+} from '../controllers/objectPhoto.controller.js';
+import { getDeliveryPoints } from '../controllers/objectPoint.controller.js';
 import { autenticarSesion, exigirRol } from '../middlewares/auth.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import {

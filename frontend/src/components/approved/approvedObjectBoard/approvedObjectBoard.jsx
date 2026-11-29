@@ -1,4 +1,4 @@
-import { useGetApprovedObjects } from "../../../Hooks/useObject";
+import { useGetApprovedObjects } from "../../../Hooks/useApprovedObjects";
 import "./approvedObjectBoard.css";
 import UserObjectItem from "../user/userObjectItem/userObjectItem";
 import AdminObjectItem from "../admin/adminObjectItem/adminObjectItem";

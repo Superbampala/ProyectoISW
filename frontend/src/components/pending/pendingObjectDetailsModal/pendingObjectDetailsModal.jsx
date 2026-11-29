@@ -1,13 +1,9 @@
 import "./pendingObjectDetailsModal.css";
 import { useState } from "react";
 import ConfirmationDialog from "../../confirmationInput/confirmationInput";
-import {
-  useEditObject,
-  useObjectOptions,
-  useApproveObject,
-  useDeletePendingObject,
-  useEditObjectPhotos,
-} from "../../../Hooks/useObject";
+import { useEditObject, useApproveObject, useDeletePendingObject } from "../../../Hooks/useEditObject";
+import { useObjectOptions } from "../../../Hooks/useObjectOptions";
+import { useEditObjectPhotos } from "../../../Hooks/useObjectPhotos";
 import ProtectedPhoto from "../../protectedPhoto/protectedPhoto";
 import { getSession } from "../../../api/config";
 
