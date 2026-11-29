@@ -1,5 +1,10 @@
 import { z } from 'zod';
 
+const textoRequerido = (mensaje) =>
+  z.string({
+    error: (issue) => issue.input === undefined ? mensaje : undefined
+  });
+
 const rutRegex = /^(\d{1,2}\.?\d{3}\.?\d{3}-[\dkK])$/;
 
 const hasValidCheckDigit = (rut) => {
@@ -32,21 +37,18 @@ const ALLOWED_DOMAINS = ['@ubiobio.cl', '@alumnos.ubiobio.cl'];
 
 export const registrationSchema = z.object({
   body: z.object({
-    nombre: z
-      .string({ required_error: 'El nombre es obligatorio' })
+    nombre: textoRequerido('El nombre es obligatorio')
       .trim()
       .min(2, 'El nombre debe tener al menos 2 caracteres'),
 
-    rut: z
-      .string({ required_error: 'El RUT es obligatorio' })
+    rut: textoRequerido('El RUT es obligatorio')
       .trim()
       .regex(rutRegex, 'Formato de RUT inválido. Ejemplo: 12345678-5')
       .refine(hasValidCheckDigit, {
         message: 'El dígito verificador del RUT no es válido'
       }),
 
-    correo: z
-      .string({ required_error: 'El correo es obligatorio' })
+    correo: textoRequerido('El correo es obligatorio')
       .trim()
       .email('Debe ser un correo electrónico válido')
       .refine(
@@ -54,8 +56,7 @@ export const registrationSchema = z.object({
         { message: 'El correo debe pertenecer al dominio institucional (@ubiobio.cl o @alumnos.ubiobio.cl)' }
       ),
 
-    password: z
-      .string({ required_error: 'La contraseña es obligatoria' })
+    password: textoRequerido('La contraseña es obligatoria')
       .min(8, 'La contraseña debe tener al menos 8 caracteres')
   })
 });
@@ -63,8 +64,7 @@ export const registrationSchema = z.object({
 // VALIDA EL TOKEN RECIBIDO EN EL ENLACE DE VERIFICACION
 export const verifyEmailSchema = z.object({
   query: z.object({
-    token: z
-      .string({ required_error: 'El token de verificación es obligatorio' })
+    token: textoRequerido('El token de verificación es obligatorio')
       .trim()
       .min(1, 'El token no puede estar vacío')
   })
@@ -73,8 +73,7 @@ export const verifyEmailSchema = z.object({
 // Validación para el reenvío de correo (POST /api/auth/reenviar-verificacion)
 export const resendVerificationSchema = z.object({
   body: z.object({
-    correo: z
-      .string({ required_error: 'El correo es obligatorio' })
+    correo: textoRequerido('El correo es obligatorio')
       .trim()
       .email('Debe ser un correo electrónico válido')
       .toLowerCase()
@@ -83,8 +82,7 @@ export const resendVerificationSchema = z.object({
 
 export const requestPasswordResetSchema = z.object({
   body: z.object({
-    correo: z
-      .string({ required_error: 'El correo es obligatorio' })
+    correo: textoRequerido('El correo es obligatorio')
       .trim()
       .email('Debe ser un correo electrónico válido')
       .toLowerCase()
@@ -93,12 +91,10 @@ export const requestPasswordResetSchema = z.object({
 
 export const resetPasswordSchema = z.object({
   body: z.object({
-    token: z
-      .string({ required_error: 'El token es obligatorio' })
+    token: textoRequerido('El token es obligatorio')
       .trim()
       .min(1, 'El token no puede estar vacío'),
-    password: z
-      .string({ required_error: 'La contraseña es obligatoria' })
+    password: textoRequerido('La contraseña es obligatoria')
       .min(8, 'La contraseña debe tener al menos 8 caracteres')
   })
 });
@@ -106,13 +102,11 @@ export const resetPasswordSchema = z.object({
 // VALIDA LAS CREDENCIALES DEL INICIO DE SESION
 export const loginSchema = z.object({
   body: z.object({
-    correo: z
-      .string({ required_error: 'El correo es obligatorio' })
+    correo: textoRequerido('El correo es obligatorio')
       .trim()
       .email('Debe ser un correo electrónico válido')
       .toLowerCase(),
-    password: z
-      .string({ required_error: 'La contraseña es obligatoria' })
+    password: textoRequerido('La contraseña es obligatoria')
       .min(1, 'La contraseña es obligatoria')
   })
 });
