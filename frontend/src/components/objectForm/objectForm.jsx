@@ -132,8 +132,8 @@ export default function ObjectForm({ onBack = () => {} }) {
     };
 
     if (form.categoria === "DOCUMENTOS_Y_TARJETAS") {
-      objectData.titularRut = form.titularRut;
-      objectData.titularNombre = form.titularNombre;
+      objectData.titularRut = form.titularRut.trim() || null;
+      objectData.titularNombre = form.titularNombre.trim() || null;
     }
     // Validación de campos antes de enviar la solicitud, 
     const validationErrors = {};
@@ -148,15 +148,6 @@ export default function ObjectForm({ onBack = () => {} }) {
     }
     if (!form.puntoId) {
       validationErrors.puntoId = "Selecciona un punto de entrega";
-    }
-    if (form.categoria === "DOCUMENTOS_Y_TARJETAS") {
-      if (!form.titularRut.trim()) {
-        validationErrors.titularRut = "El RUT del titular es obligatorio";
-      }
-      if (form.titularNombre.trim().length < 2) {
-        validationErrors.titularNombre =
-          "El nombre debe tener al menos 2 caracteres";
-      }
     }
 
     setLocalErrors(validationErrors);

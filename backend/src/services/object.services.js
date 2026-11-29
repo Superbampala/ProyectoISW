@@ -75,15 +75,6 @@ export const createObject = async (objectData, files = []) => {
     throw new Error("Todos los campos son obligatorios");
   }
 
-  if (
-    categoria === "DOCUMENTOS_Y_TARJETAS" &&
-    (!titularRut || !titularNombre)
-  ) {
-    throw new Error(
-      "Para la categoría DOCUMENTOS_Y_TARJETAS, el titularRut y titularNombre son obligatorios",
-    );
-  }
-
   const deliveryPoint = await prisma.puntoEntrega.findUnique({
     where: { id: Number(puntoId) },
   });
@@ -450,8 +441,16 @@ export const getObjectById = (id) => {
 
 export const updateObject = (id, data) => {
   return prisma.objeto.update({
-    where: { id: Number(id) },
+    where: {
+      id: Number(id),
+      estado: "PENDIENTE",
+    },
     data,
+    include: {
+      punto: {
+        select: { id: true, nombre: true, ubicacion: true },
+      },
+    },
   });
 };
 
