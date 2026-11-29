@@ -208,31 +208,6 @@ npm start
 
 El backend sirve el contenido generado en `frontend/dist` y la aplicación estará disponible en `http://localhost:3000`.
 
-## Comandos útiles
-
-Desde `backend`:
-
-```bash
-npm run dev          # Ejecuta el backend con recarga automática
-npm start            # Ejecuta el backend
-npm run db:migrate   # Aplica migraciones a la base de datos
-npm run db:seed      # Ejecuta el seed de datos
-npm run promote:user -- correo@dominio.cl ADMIN_SISTEMA
-```
-
-Desde `frontend`:
-
-```bash
-npm run dev      # Servidor de desarrollo
-npm run build    # Genera la versión de producción
-npm run preview  # Previsualiza la versión compilada
-npm run lint     # Ejecuta ESLint
-```
-
-El comando `promote:user` admite los roles `USUARIO_UBB`, `ADMIN_PUNTO` y `ADMIN_SISTEMA`.
-
-> El seed elimina datos existentes antes de cargar datos de prueba. Úsalo únicamente en una base de datos de desarrollo.
-
 ## API principal
 
 | Recurso | Ruta base |
