@@ -42,43 +42,30 @@ export const crearObjetoSchema = z.object({
         .min(3, 'El lugar de hallazgo debe tener al menos 3 caracteres')
         .max(200, 'El lugar de hallazgo no puede exceder 200 caracteres'),
 
-      titularRut: z
-        .string()
-        .trim()
-        .regex(rutRegex, 'Formato de RUT inválido. Ejemplo: 12345678-9')
-        .nullable()
-        .optional(),
+      titularRut: z.preprocess(
+        (value) => value === '' ? null : value,
+        z.string()
+          .trim()
+          .regex(rutRegex, 'Formato de RUT inválido. Ejemplo: 12345678-9')
+          .nullable()
+          .optional()
+      ),
 
-      titularNombre: z
-        .string()
-        .trim()
-        .min(2, 'El nombre del titular debe tener al menos 2 caracteres')
-        .max(100)
-        .nullable()
-        .optional(),
+      titularNombre: z.preprocess(
+        (value) => value === '' ? null : value,
+        z.string()
+          .trim()
+          .min(2, 'El nombre del titular debe tener al menos 2 caracteres')
+          .max(100)
+          .nullable()
+          .optional()
+      ),
 
       puntoId: z.coerce
         .number({ required_error: 'El ID del punto de entrega es obligatorio' })
         .int()
         .positive('El ID del punto de entrega debe ser mayor a 0'),
 
-    })
-    // Regla condicional: exige los datos del titular para documentos y tarjetas
-    .superRefine((data, ctx) => {
-      if (data.categoria === 'DOCUMENTOS_Y_TARJETAS' && !data.titularRut) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['titularRut'],
-          message: 'El RUT del titular es obligatorio cuando la categoría es DOCUMENTOS_Y_TARJETAS'
-        });
-      }
-      if (data.categoria === 'DOCUMENTOS_Y_TARJETAS' && !data.titularNombre) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['titularNombre'],
-          message: 'El nombre del titular es obligatorio cuando la categoría es DOCUMENTOS_Y_TARJETAS'
-        });
-      }
     })
 });
 
@@ -91,37 +78,41 @@ export const actualizarObjetoSchema = z.object({
       .number({ invalid_type_error: 'El ID debe ser un número entero' })
       .int()
       .positive('El ID debe ser mayor a 0')
+      .max(2147483647, 'El ID está fuera de rango')
   }),
   body: z
     .object({
       categoria: z.enum(categoriasValidas),
-      descripcion: z.string().trim().min(3).max(500),
-      lugarHallazgo: z.string().trim().min(3).max(200),
-      titularRut: z.string().trim().regex(rutRegex, 'Formato de RUT inválido').nullable(),
-      titularNombre: z.string().trim().min(2).max(100).nullable(),
-      puntoId: z.coerce.number().int().positive()
+      descripcion: z
+        .string()
+        .trim()
+        .min(3, 'La descripción debe tener al menos 3 caracteres')
+        .max(400, 'La descripción no puede exceder 400 caracteres'),
+      lugarHallazgo: z
+        .string()
+        .trim()
+        .min(3, 'El lugar de hallazgo debe tener al menos 3 caracteres')
+        .max(100, 'El lugar de hallazgo no puede exceder 100 caracteres'),
+      titularRut: z.preprocess(
+        (value) => value === '' ? null : value,
+        z.string().trim().regex(rutRegex, 'Formato de RUT inválido').nullable()
+      ),
+      titularNombre: z.preprocess(
+        (value) => value === '' ? null : value,
+        z.string()
+          .trim()
+          .max(100, 'El nombre del titular no puede exceder 100 caracteres')
+          .nullable()
+      ),
+      puntoId: z.coerce
+        .number()
+        .int()
+        .positive()
+        .max(2147483647, 'El ID del punto está fuera de rango')
     })
     .partial()
     .refine((data) => Object.keys(data).length > 0, {
       message: 'Debe proporcionar al menos un campo para actualizar'
-    })
-    .superRefine((data, ctx) => {
-      if (data.categoria === 'DOCUMENTOS_Y_TARJETAS') {
-        if (!data.titularRut) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['titularRut'],
-            message: 'El RUT del titular es obligatorio cuando la categoría es DOCUMENTOS_Y_TARJETAS'
-          });
-        }
-        if (!data.titularNombre) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['titularNombre'],
-            message: 'El nombre del titular es obligatorio cuando la categoría es DOCUMENTOS_Y_TARJETAS'
-          });
-        }
-      }
     })
 });
 
