@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { usePendingObjects } from "../../../Hooks/useObject";
+import { usePendingObjects } from "../../../Hooks/usePendingObjects";
 import "./pendingObjectsBoard.css";
 import ObjectItem from "../pendingObjectItem/pendingObjectItem";
 import { BackIcon } from "../../icons/icons";

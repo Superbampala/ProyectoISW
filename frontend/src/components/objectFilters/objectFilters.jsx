@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useObjectOptions } from "../../Hooks/useObject";
+import { useObjectOptions } from "../../Hooks/useObjectOptions";
 import "./objectFilters.css";
 
 const categoryLabels = {

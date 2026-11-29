@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useCreateObject, useDeliveryPoints } from "../../Hooks/useObject";
+import { useCreateObject, useDeliveryPoints } from "../../Hooks/useCreateObject";
 import "./objectForm.css";
 import { BackIcon } from "../icons/icons";
 
