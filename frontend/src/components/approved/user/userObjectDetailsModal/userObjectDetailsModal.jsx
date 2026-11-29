@@ -38,6 +38,10 @@ export default function UserObjectDetailsModal({ object, onClose }) {
             <dt>Lugar de hallazgo</dt>
             <dd>{object.lugarHallazgo}</dd>
           </div>
+          <div>
+            <dt>Punto de entrega</dt>
+            <dd>{object.punto?.nombre || `Punto ${object.puntoId}`}</dd>
+          </div>
         </dl>
 
         <div className="object-details-modal__actions">

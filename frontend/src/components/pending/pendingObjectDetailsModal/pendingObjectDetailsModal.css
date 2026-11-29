@@ -94,23 +94,6 @@
   background: #dc2626 !important;
 }
 
-.object-details-modal__new-photo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 120px;
-  height: 140px;
-  box-sizing: border-box;
-  padding: 8px;
-  overflow: hidden;
-  border-radius: 8px;
-  background: #e2e8f0;
-  color: var(--text-soft);
-  font-size: 0.8rem;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
 .object-details-modal__no-photos {
   margin-bottom: 0 !important;
 }
