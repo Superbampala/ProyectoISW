@@ -2,6 +2,31 @@ import { z } from 'zod';
 
 const rutRegex = /^(\d{1,2}\.?\d{3}\.?\d{3}-[\dkK])$/;
 
+const tieneDigitoVerificadorValido = (rut) => {
+  const [numero, digitoIngresado] = rut
+    .replace(/\./g, '')
+    .toUpperCase()
+    .split('-');
+
+  if (!numero || !/^\d+$/.test(numero) || !/^(?:\d|K)$/.test(digitoIngresado ?? '')) {
+    return false;
+  }
+
+  let suma = 0;
+  let factor = 2;
+
+  for (let indice = numero.length - 1; indice >= 0; indice -= 1) {
+    suma += Number(numero[indice]) * factor;
+    factor = factor === 7 ? 2 : factor + 1;
+  }
+
+  const resultado = 11 - (suma % 11);
+  const digitoCalculado =
+    resultado === 11 ? '0' : resultado === 10 ? 'K' : String(resultado);
+
+  return digitoIngresado === digitoCalculado;
+};
+
 // Lista de dominios institucionales autorizados
 const DOMINIOS_PERMITIDOS = ['@ubiobio.cl', '@alumnos.ubiobio.cl'];
 
@@ -15,7 +40,10 @@ export const registroSchema = z.object({
     rut: z
       .string({ required_error: 'El RUT es obligatorio' })
       .trim()
-      .regex(rutRegex, 'Formato de RUT inválido. Ejemplo: 12345678-9'),
+      .regex(rutRegex, 'Formato de RUT inválido. Ejemplo: 12345678-5')
+      .refine(tieneDigitoVerificadorValido, {
+        message: 'El dígito verificador del RUT no es válido'
+      }),
 
     correo: z
       .string({ required_error: 'El correo es obligatorio' })

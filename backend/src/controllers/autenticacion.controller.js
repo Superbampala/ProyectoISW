@@ -7,6 +7,7 @@ import {
   enviarCorreoRecuperacion
 } from '../utils/mailer.js';
 
+// Construye el enlace de un solo uso que permite verificar el correo.
 const crearLinkVerificacion = (token) => {
   const frontendUrl = process.env.FRONTEND_URL?.replace(/\/$/, '');
 
@@ -17,6 +18,7 @@ const crearLinkVerificacion = (token) => {
   return `${frontendUrl}/verificar-correo?token=${encodeURIComponent(token)}`;
 };
 
+// Construye el enlace temporal para cambiar la contraseña.
 const crearLinkRecuperacion = (token) => {
   const frontendUrl = process.env.FRONTEND_URL?.replace(/\/$/, '');
 
@@ -36,9 +38,11 @@ const JWT_SECRET = process.env.JWT_SECRET || process.env.SESSION_SECRET;
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
 const DOMINIOS_INSTITUCIONALES = ['@ubiobio.cl', '@alumnos.ubiobio.cl'];
 
+// Acepta únicamente las direcciones de los dominios institucionales habilitados.
 const esCorreoInstitucional = (correo) =>
   DOMINIOS_INSTITUCIONALES.some((dominio) => correo.endsWith(dominio));
 
+// Envía el enlace de verificación en segundo plano y registra errores SMTP sin bloquear el registro.
 const enviarCorreoSinBloquear = (correo, enlace) => {
   setImmediate(async () => {
     try {
@@ -53,7 +57,7 @@ const enviarCorreoSinBloquear = (correo, enlace) => {
   });
 };
 
-// CREA UNA SESION FIRMADA CON EL ID, ROL Y VENCIMIENTO DEL USUARIO
+// Firma una sesión JWT con identidad, rol, versión de sesión y vencimiento.
 const crearTokenSesion = (usuario) => {
   if (!JWT_SECRET) {
     throw new Error('La variable JWT_SECRET no está configurada');
@@ -68,12 +72,19 @@ const crearTokenSesion = (usuario) => {
   }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
 };
 
-// REGISTRA LA CUENTA, GUARDA LA CONTRASEÑA CON HASH Y ENVIA VERIFICACION
+// Valida el registro, guarda la contraseña con bcrypt y crea una cuenta inhabilitada hasta verificar el correo.
 export const registrarCuenta = async (req, res, next) => {
   try {
+    if (!process.env.FRONTEND_URL?.trim()) {
+      return res.status(500).json({
+        status: 'error',
+        message: 'Error de configuración del servidor. Intente más tarde.'
+      });
+    }
+
     const { nombre, rut, correo, password } = req.body;
     const nombreNormalizado = nombre.trim();
-    const rutNormalizado = rut.trim();
+    const rutNormalizado = rut.trim().replace(/\./g, '').toUpperCase();
     const correoNormalizado = correo.trim().toLowerCase();
 
     if (!esCorreoInstitucional(correoNormalizado)) {
@@ -146,7 +157,7 @@ export const registrarCuenta = async (req, res, next) => {
   }
 };
 
-// VERIFICA EL CORREO, HABILITA LA CUENTA Y CONSUME EL TOKEN
+// Comprueba vigencia y uso único del token, luego habilita la cuenta y lo invalida.
 export const verificarCorreo = async (req, res, next) => {
   try {
     const { token } = req.query;
@@ -206,7 +217,7 @@ export const verificarCorreo = async (req, res, next) => {
   }
 };
 
-// AUTENTICA AL USUARIO Y ENTREGA UNA SESION SI SU CUENTA ESTA HABILITADA
+// Compara las credenciales, exige una cuenta verificada y entrega su sesión JWT.
 export const iniciarSesion = async (req, res, next) => {
   try {
     const { correo, password } = req.body;
@@ -247,7 +258,7 @@ export const iniciarSesion = async (req, res, next) => {
   }
 };
 
-// DEVUELVE EL PERFIL DEL USUARIO ASOCIADO A LA SESION JWT
+// Devuelve el perfil ya autenticado por el middleware de sesión.
 export const obtenerPerfil = (req, res) => {
   return res.status(200).json({
     status: 'success',
@@ -255,7 +266,7 @@ export const obtenerPerfil = (req, res) => {
   });
 };
 
-// INVALIDA TODAS LAS SESIONES JWT ACTIVAS DEL USUARIO
+// Incrementa la versión de sesión para revocar los JWT existentes del usuario.
 export const cerrarSesion = async (req, res, next) => {
   try {
     await prisma.usuario.update({
@@ -274,7 +285,7 @@ export const cerrarSesion = async (req, res, next) => {
   }
 };
 
-// SOLICITA RECUPERACION SIN REVELAR SI EL CORREO ESTA REGISTRADO
+// Solicita recuperación con respuesta uniforme y envía el enlace temporal sin bloquear la respuesta.
 export const solicitarRecuperacionPassword = async (req, res, next) => {
   try {
     const correoNormalizado = req.body.correo.trim().toLowerCase();
@@ -317,7 +328,7 @@ export const solicitarRecuperacionPassword = async (req, res, next) => {
   }
 };
 
-// CONSUME EL TOKEN Y ACTUALIZA LA CONTRASENA CON HASH
+// Valida y consume una sola vez el token, guarda la nueva contraseña con bcrypt y revoca sesiones previas.
 export const restablecerPassword = async (req, res, next) => {
   try {
     const { token, password } = req.body;
@@ -376,7 +387,7 @@ export const restablecerPassword = async (req, res, next) => {
   }
 };
 
-// LISTA USUARIOS PARA LA ADMINISTRACION DEL SISTEMA
+// Lista los datos de las cuentas para la ruta administrativa protegida por rol.
 export const listarUsuarios = async (req, res, next) => {
   try {
     const usuarios = await prisma.usuario.findMany({
@@ -396,7 +407,7 @@ export const listarUsuarios = async (req, res, next) => {
   }
 };
 
-// ACTUALIZA EL ROL DE UN USUARIO ADMINISTRADOR
+// Actualiza el rol de una cuenta desde la función de administración del sistema.
 export const actualizarRol = async (req, res, next) => {
   try {
     const id = Number(req.params.id);
@@ -431,7 +442,7 @@ export const actualizarRol = async (req, res, next) => {
   }
 };
 
-// GENERA Y ENVIA UN NUEVO ENLACE DE VERIFICACION
+// Renueva el token de una cuenta pendiente y solicita el envío de un nuevo enlace.
 export const reenviarCorreoVerificacion = async (req, res, next) => {
   try {
     const { correo } = req.body;
