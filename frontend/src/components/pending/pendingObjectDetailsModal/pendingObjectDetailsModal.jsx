@@ -1,5 +1,5 @@
 import "./pendingObjectDetailsModal.css";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ConfirmationDialog from "../../confirmationDialog/confirmationDialog";
 import { useEditObject, useApproveObject, useDeletePendingObject } from "../../../hooks/useEditObject";
 import { useObjectOptions } from "../../../hooks/useObjectOptions";
@@ -60,7 +60,16 @@ export default function PendingObjectDetailsModal({
   } = useObjectPhotos();
   const [removedPhotoIds, setRemovedPhotoIds] = useState([]);
   const [newPhotos, setNewPhotos] = useState([]);
-  const [expandedPhotoId, setExpandedPhotoId] = useState(null);
+  const previewUrls = useRef(new Set());
+  const [expandedPhoto, setExpandedPhoto] = useState(null);
+
+  useEffect(() => {
+    const urls = previewUrls.current;
+    return () => {
+      urls.forEach((url) => URL.revokeObjectURL(url));
+      urls.clear();
+    };
+  }, []);
 
   const user = getSession()?.usuario;
 
@@ -96,7 +105,15 @@ export default function PendingObjectDetailsModal({
     }
 
     setFormError(null);
-    setNewPhotos((currentPhotos) => [...currentPhotos, ...selectedPhotos]);
+    const photosWithPreviews = selectedPhotos.map((file) => {
+      const previewUrl = URL.createObjectURL(file);
+      previewUrls.current.add(previewUrl);
+      return { file, previewUrl };
+    });
+    setNewPhotos((currentPhotos) => [
+      ...currentPhotos,
+      ...photosWithPreviews,
+    ]);
   }
 
   function markPhotoForRemoval(photoId) {
@@ -104,6 +121,11 @@ export default function PendingObjectDetailsModal({
   }
 
   function removeNewPhoto(index) {
+    const photo = newPhotos[index];
+    if (photo) {
+      URL.revokeObjectURL(photo.previewUrl);
+      previewUrls.current.delete(photo.previewUrl);
+    }
     setNewPhotos((currentPhotos) =>
       currentPhotos.filter((_photo, photoIndex) => photoIndex !== index),
     );
@@ -172,7 +194,10 @@ export default function PendingObjectDetailsModal({
       for (const photoId of removedPhotoIds) {
         await removePhoto(object.id, photoId);
       }
-      await addPhotos(object.id, newPhotos);
+      await addPhotos(
+        object.id,
+        newPhotos.map(({ file }) => file),
+      );
       onSaved?.();
     } catch (error) {
       setFormError(error.message);
@@ -218,7 +243,12 @@ export default function PendingObjectDetailsModal({
                     objectId={object.id}
                     photoId={photo.id}
                     alt={`Fotografía de ${formatCategory(object.categoria)}`}
-                    onClick={() => setExpandedPhotoId(photo.id)}
+                    onClick={() =>
+                      setExpandedPhoto({
+                        type: "existing",
+                        photoId: photo.id,
+                      })
+                    }
                   />
                   <button
                     type="button"
@@ -233,11 +263,32 @@ export default function PendingObjectDetailsModal({
               {newPhotos.map((photo, index) => (
                 <div
                   className="object-details-modal__photo-item"
-                  key={photo.name + photo.lastModified}
+                  key={photo.previewUrl}
                 >
-                  <span className="object-details-modal__new-photo">
-                    {photo.name}
-                  </span>
+                  <img
+                    className="object-details-modal__new-photo"
+                    src={photo.previewUrl}
+                    alt={photo.file.name}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() =>
+                      setExpandedPhoto({
+                        type: "new",
+                        previewUrl: photo.previewUrl,
+                        fileName: photo.file.name,
+                      })
+                    }
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setExpandedPhoto({
+                          type: "new",
+                          previewUrl: photo.previewUrl,
+                          fileName: photo.file.name,
+                        });
+                      }
+                    }}
+                  />
                   <button
                     type="button"
                     className="object-details-modal__remove-photo"
@@ -401,27 +452,36 @@ export default function PendingObjectDetailsModal({
             }}
           />
         )}
-        {expandedPhotoId && (
+        {expandedPhoto && (
           <div
             className="object-details-modal__expanded-photo"
             aria-modal="true"
             onClick={(event) => {
               event.stopPropagation();
-              setExpandedPhotoId(null);
+              setExpandedPhoto(null);
             }}
           >
             <button
               type="button"
               className="object-details-modal__close-expanded-photo"
-              onClick={() => setExpandedPhotoId(null)}
+              onClick={() => setExpandedPhoto(null)}
             >
               Cerrar
             </button>
-            <ProtectedPhoto
-              objectId={object.id}
-              photoId={expandedPhotoId}
-              onClick={(event) => event.stopPropagation()}
-            />
+            {expandedPhoto.type === "existing" ? (
+              <ProtectedPhoto
+                objectId={object.id}
+                photoId={expandedPhoto.photoId}
+                alt={`Fotografía de ${formatCategory(object.categoria)}`}
+                onClick={(event) => event.stopPropagation()}
+              />
+            ) : (
+              <img
+                src={expandedPhoto.previewUrl}
+                alt={expandedPhoto.fileName}
+                onClick={(event) => event.stopPropagation()}
+              />
+            )}
           </div>
         )}
       </div>
