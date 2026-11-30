@@ -190,6 +190,20 @@ Accede a:
 - Backend: `http://localhost:3000`
 - Health check: `http://localhost:3000/api/health`
 
+## Crear usuario administrador del sistema
+
+Una vez iniciada la aplicación:
+
+1. Crea una cuenta nueva dentro del software desde el formulario de registro.
+
+2. Verifica tu correo electrónico mediante el enlace enviado a tu bandeja de entrada.
+
+3. Desde la terminal, dentro de la carpeta backend, ejecuta el siguiente comando para promover al usuario al rol ADMIN_SISTEMA:
+
+```bash
+npm run promote:user -- nombre_correo@ubiobio.cl
+```
+
 ## Producción local
 
 Construye el frontend:
